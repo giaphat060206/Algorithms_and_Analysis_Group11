@@ -1,0 +1,18 @@
+Sample Graph Data
+==================
+
+TODO: This file can be used to store sample map data in a readable format
+
+Format example:
+NODES:
+node_1, Location A
+node_2, Location B
+node_3, Location C
+...
+
+EDGES:
+node_1 -> node_2, distance: 15.5, times: [10, 11, 12, ..., 13] (24 values)
+node_2 -> node_3, distance: 22.3, times: [15, 16, 17, ..., 14] (24 values)
+...
+
+This can be used for manual testing or documentation purposes.
