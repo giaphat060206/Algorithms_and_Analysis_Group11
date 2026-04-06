@@ -2,26 +2,12 @@
 Graph generation utilities for creating test graphs
 """
 
-from core import Graph
+from core.graph import Graph
+from utils.constants import MIN_DISTANCE, MAX_DISTANCE, MIN_TRAVEL_TIME, MAX_TRAVEL_TIME, HOURS_PER_DAY
 import random
 
 class GraphGenerator:
-    """
-    Generate large-scale test graphs for evaluation.
-    
-    TODO: Implement graph generation
-    - Create thousands of nodes (e.g., grid-based placement)
-    - Add realistic number of edges based on road network density
-    - Generate random distance values
-    - Generate hourly travel times with realistic variations (rush hour peaks)
-    
-    Methods to implement:
-    - generate_graph(num_nodes, edges_per_node): Create graph with specified parameters
-    - _add_nodes(graph, num_nodes): Add nodes to graph
-    - _add_edges(graph, edges_per_node): Add edges with realistic density
-    - _generate_edge_data(distance_range): Generate distance and hourly times
-    - _generate_travel_times(base_time): Generate 24-hour travel time profile
-    """
+    """Generate large-scale test graphs for evaluation."""
     
     @staticmethod
     def generate_graph(num_nodes, edges_per_node=5):
@@ -34,33 +20,28 @@ class GraphGenerator:
         
         Returns:
             Graph object
-        
-        TODO: 1. Create new Graph object
-              2. Call _add_nodes() to populate nodes
-              3. Call _add_edges() to populate edges with distances and hourly times
-              4. Return the completed graph
         """
-        pass
+        graph = Graph()
+        GraphGenerator._add_nodes(graph, num_nodes)
+        GraphGenerator._add_edges(graph, num_nodes, edges_per_node)
+        return graph
     
     @staticmethod
     def _add_nodes(graph, num_nodes):
-        """
-        Add nodes to graph.
-        
-        TODO: Create node IDs (0 to num_nodes-1) and add each to graph
-        """
-        pass
+        """Add nodes to graph (node IDs 0 to num_nodes-1)."""
+        for node_id in range(num_nodes):
+            graph.add_node(node_id)
     
     @staticmethod
-    def _add_edges(graph, nodes, edges_per_node):
-        """
-        Add edges to graph with realistic connectivity.
-        
-        TODO: For each node, randomly select edges_per_node neighbors
-              For each edge, generate distance and hourly travel times
-              Add edge to graph using add_edge()
-        """
-        pass
+    def _add_edges(graph, num_nodes, edges_per_node):
+        """Add edges to graph with randomly selected neighbors."""
+        for node_id in range(num_nodes):
+            num_neighbors = min(edges_per_node, num_nodes - 1)
+            neighbors = random.sample(range(num_nodes), num_neighbors)
+            for neighbor in neighbors:
+                if neighbor != node_id:  # Avoid self-loops
+                    distance, hourly_times = GraphGenerator._generate_edge_data()
+                    graph.add_edge(node_id, neighbor, distance, hourly_times)
     
     @staticmethod
     def _generate_edge_data():
@@ -69,12 +50,11 @@ class GraphGenerator:
         
         Returns:
             Tuple of (distance, [hourly_times_list])
-        
-        TODO: Generate random distance between MIN_DISTANCE and MAX_DISTANCE
-              Generate hourly_times (24 values) with rush hour variations
-              Return both
         """
-        pass
+        distance = random.uniform(MIN_DISTANCE, MAX_DISTANCE)
+        base_time = random.uniform(MIN_TRAVEL_TIME, MAX_TRAVEL_TIME)
+        hourly_times = GraphGenerator._generate_travel_times(base_time)
+        return distance, hourly_times
     
     @staticmethod
     def _generate_travel_times(base_time):
@@ -86,11 +66,18 @@ class GraphGenerator:
         
         Returns:
             List of 24 hourly travel time values
-        
-        TODO: Create list of 24 values with:
-              - Morning rush hour spike (7-9 AM): 1.5x base_time
-              - Evening rush hour spike (5-7 PM): 1.5x base_time
-              - Off-peak hours: closer to base_time
-              - Return the list
         """
-        pass
+        hourly_times = []
+        for hour in range(HOURS_PER_DAY):
+            # Morning rush hour (7-9 AM): hours 7, 8, 9 at 1.5x base_time
+            if 7 <= hour <= 9:
+                travel_time = base_time * 1.5
+            # Evening rush hour (5-7 PM): hours 17, 18, 19 at 1.5x base_time
+            elif 17 <= hour <= 19:
+                travel_time = base_time * 1.5
+            # Off-peak: 80%-120% variation around base_time
+            else:
+                variation = random.uniform(0.8, 1.2)
+                travel_time = base_time * variation
+            hourly_times.append(travel_time)
+        return hourly_times
