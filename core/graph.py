@@ -22,9 +22,7 @@ class Graph:
     
     def __init__(self):
         """Initialize an empty graph."""
-        # TODO: Initialize adjacency_list as empty dictionary
-        #       Structure: {node_id: [(neighbor, distance, [times])]}
-        pass
+        self.adjacency_list = {}  # {node_id: [(neighbor, distance, [times])]}
     
     def add_node(self, node_id):
         """Add a node to the graph.
@@ -32,8 +30,8 @@ class Graph:
         Args:
             node_id: Unique identifier for the node
         """
-        # TODO: Add node to adjacency_list if not already present
-        pass
+        if node_id not in self.adjacency_list:
+            self.adjacency_list[node_id] = []
     
     def add_edge(self, from_node, to_node, distance, hourly_times):
         """Add an edge to the graph.
@@ -43,11 +41,20 @@ class Graph:
             to_node: Destination node ID
             distance: Fixed distance between nodes
             hourly_times: List of 24 travel times (one per hour)
-        
-        TODO: Validate hourly_times has exactly 24 values
-        TODO: Ensure both nodes exist (call add_node if needed)
-        TODO: Append edge as tuple (to_node, distance, hourly_times) to from_node's list
         """
+        if len(hourly_times) != 24:
+            raise ValueError("hourly_times must contain exactly 24 values")
+        if distance <= 0:
+            raise ValueError("distance must be positive")
+        if any(t <= 0 for t in hourly_times):
+            raise ValueError("all hourly times must be positive")
+        
+        # Ensure nodes exist
+        self.add_node(from_node)
+        self.add_node(to_node)
+        
+        # Add edge
+        self.adjacency_list[from_node].append((to_node, distance, hourly_times.copy()))
         pass
     
     def get_neighbors(self, node_id):
@@ -58,38 +65,31 @@ class Graph:
         
         Returns:
             List of tuples: [(neighbor_id, distance, [times]), ...]
-        
-        TODO: Return the list of edges from node_id
-        TODO: Return empty list if node doesn't exist
         """
-        pass
+        if node_id not in self.adjacency_list:
+            return []
+        return self.adjacency_list[node_id].copy()
     
     def get_all_nodes(self):
         """Get all node IDs in the graph.
         
         Returns:
             List of node IDs
-        
-        TODO: Return list of all node IDs in adjacency_list
         """
-        pass
+        return list(self.adjacency_list.keys())
     
     def get_node_count(self):
         """Get total number of nodes.
         
         Returns:
             Number of nodes
-        
-        TODO: Return count of nodes in adjacency_list
         """
-        pass
+        return len(self.adjacency_list)
     
     def get_edge_count(self):
         """Get total number of edges.
         
         Returns:
             Number of edges
-        
-        TODO: Sum the lengths of all neighbor lists in adjacency_list
         """
-        pass
+        return sum(len(neighbors) for neighbors in self.adjacency_list.values())
