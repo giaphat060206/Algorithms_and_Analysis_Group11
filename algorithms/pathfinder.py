@@ -3,6 +3,7 @@ Main PathFinder coordinator class - implements Dijkstra's algorithm.
 """
 
 from core import Path
+from utils.helpers import MinHeap
 
 class PathFinder:
     """
@@ -23,43 +24,103 @@ class PathFinder:
         self.graph = graph
     
     def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None):
-        """
-        Dijkstra's shortest path algorithm.
-        
-        Universal implementation that accepts different weight functions,
-        allowing flexibility in optimization criteria.
-        
-        Args:
-            source: Source node ID
-            destination: Destination node ID
-            weight_fn: Function to extract weight from edge tuple
-                      e.g., lambda edge: edge[1] for distance
-                      or lambda edge: edge[2][hour] for time at hour
-            avoid_nodes: Set of node IDs to avoid (optional)
-            avoid_edges: Set of edge tuples (from, to) to avoid (optional)
-        
-        Returns:
-            Path object with the shortest path, or None if no path exists
-        
-        TODO: Implement Dijkstra's algorithm:
-              1. Initialize distances dict with source=0, others=inf
-              2. Initialize previous dict tracking path reconstruction
-              3. Create unvisited set with all nodes; visited set initially empty
-              4. While unvisited nodes remain:
-                 a. Find unvisited node with minimum distance
-                 b. If unreachable (distance=inf), break
-                 c. For each neighbor of current node:
-                    - Skip if in avoid_nodes or avoid_edges
-                    - Calculate edge weight using weight_fn
-                    - Relax edge if new path is shorter
-                 d. Mark current as visited
-              5. If destination not reached, return None
-              6. Reconstruct path from previous pointers
-              7. Calculate total distance (sum edge[1]) and total_travel_time (sum times at hour)
-              8. Return Path object
-        """
-        pass
+        if avoid_nodes is None: 
+            avoid_nodes = set()
 
+        if avoid_edges is None: 
+            avoid_edges = set()
+        
+        # Initialize
+        distances = {source: 0} # Store the shortest distance from source to each node
+        previous = {} # Store the previous node in the shortest path
+        pq = MinHeap() # Priority queue to store nodes to visit
+        pq.push(source, 0)
+        
+        visited = set() # Set of visited nodes
+
+        # Loop until the priority queue is empty
+        while not pq.is_empty():
+            # Get the node with the smallest distance
+            current_node, current_dist = pq.pop()
+            
+            # Avoid processing nodes that have already been visited
+            if current_node in visited:
+                continue
+                
+            visited.add(current_node)
+            
+            # check if the destination is reached, break the loop
+            if current_node == destination:
+                break
+                
+            # loop through neighbors to update distances 
+            for neighbor, edge_data in self.graph.get_neighbors(current_node):
+                # Skip if the neighbor is in the avoid_nodes set
+                if neighbor in avoid_nodes:
+                    continue
+                # Skip if the edge is in the avoid_edges set
+                if (current_node, neighbor) in avoid_edges or (neighbor, current_node) in avoid_edges:
+                    continue
+                    
+                # calculate edge weight based on the weight_fn passed in
+                # edge_data can contain both distance and time_array
+                weight = weight_fn(edge_data)
+                
+                # calculate the total cost from source to neighbor through current_node
+                new_dist = current_dist + weight
+                
+                # Relax edge (update if a shorter path is found)
+                if new_dist < distances.get(neighbor, float('inf')):
+                    distances[neighbor] = new_dist
+                    previous[neighbor] = current_node
+                    
+                    # add to heap (if node already exists in heap, it will work as decrease_key
+                    # based on the MinHeap logic we wrote earlier)
+                    pq.push(neighbor, new_dist)
+
+        # 5. If destination is not reachable
+        if destination not in distances:
+            return None
+
+        # 6. Reconstruct path
+        path_sequence = []
+        curr = destination
+        while curr is not None:
+            path_sequence.append(curr)
+            curr = previous.get(curr)
+        path_sequence.reverse() # reverse to get the path from source to destination
+
+        # 7. Calculate total distance and total travel time independently
+        total_dist = 0
+        total_time = 0
+        current_hour = 0 # Or get from parameter if you pass start_hour
+        
+        for i in range(len(path_sequence) - 1):
+            u = path_sequence[i]
+            v = path_sequence[i+1]
+            
+            # Get edge data between u and v
+            edge_data = self.graph.get_edge_data(u, v) 
+            
+            # Assume edge_data is a tuple (distance, time_array)
+            dist = edge_data[0]
+            time_array = edge_data[1]
+            
+            # Get travel time at current hour
+            travel_time = time_array[int(current_hour) % 24]
+            
+            total_dist += dist
+            total_time += travel_time
+            
+            # Update current hour for next leg (accumulate travel time)
+            current_hour += travel_time
+
+        # 8. Return Path object
+        return Path(
+            nodes=path_sequence, 
+            total_distance=total_dist, 
+            total_travel_time=total_time
+        )
     
     def find_shortest_distance_path(self, source, destination, avoid_nodes=None, avoid_edges=None):
         """
