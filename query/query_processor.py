@@ -42,7 +42,38 @@ class QueryProcessor:
               4. Check if paths were found
               5. Return result dict with valid=True, error='', and path objects
         """
-        pass
+        is_valid, error_msg = query.is_valid(self.graph)
+
+        if not is_valid:
+            return {
+                'valid': False,
+                'error': error_msg,
+                'distance_path': None,
+                'time_path': None
+            }
+
+        distance_path, time_path = self.pathfinder.find_paths(
+            source=query.source,
+            destination=query.destination,
+            hour=query.hour,
+            avoid_nodes=query.avoid_nodes,
+            avoid_edges=query.avoid_edges
+        )
+
+        if distance_path is None and time_path is None:
+            return {
+                'valid': True,
+                'error': "No valid path exists between the source and destination with the given constraints.",
+                'distance_path': None,
+                'time_path': None
+            }
+
+        return {
+            'valid': True,
+            'error': "",
+            'distance_path': distance_path,
+            'time_path': time_path
+        }
     
     def process_batch_queries(self, queries):
         """
@@ -58,4 +89,5 @@ class QueryProcessor:
               For each query, call process_query() and collect results.
               Return list of all result dictionaries.
         """
-        pass
+
+        return [self.process_query(query) for query in queries]
