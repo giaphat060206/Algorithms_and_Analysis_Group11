@@ -8,6 +8,7 @@ import os
 
 # Add paths
 sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), '..')))
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'evaluation')))
 
 from test_cases import TestCases
