@@ -1,0 +1,32 @@
+Format:
+source destination | avoid_nodes | avoid_edges
+
+1. Basic query (no constraints)
+A B | |
+
+2. Avoid one node
+A D | C |
+
+3. Avoid multiple nodes
+A F | C,D,E |
+
+4. Avoid one edge
+A F | | (B,C)
+
+5. Avoid multiple edges
+A G | | (A,B),(B,D)
+
+6. Avoid both nodes and edges
+B E | C,D | (B,C),(D,E)
+
+7. Source equals destination (edge case)
+A A | |
+
+8. Node that might disconnect path
+A H | G |
+
+9. Complex constraints
+C G | A,B | (C,D),(D,E),(E,F)
+
+10. Large constraint set
+A Z | B,C,D,E,F | (A,B),(B,C),(C,D),(D,E)
