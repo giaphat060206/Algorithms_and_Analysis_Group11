@@ -24,7 +24,7 @@ class Graph:
     
     def __init__(self):
         """Initialize an empty graph."""
-        self.adjacency_list = {}
+        self.adjacency_list = {}  # {node_id: [(neighbor, distance, [times])]}
     
     def add_node(self, node_id):
         """Add a node to the graph.
@@ -46,10 +46,18 @@ class Graph:
         """
         if len(hourly_times) != HOURS_PER_DAY:
             raise ValueError(f"hourly_times must have exactly {HOURS_PER_DAY} values, got {len(hourly_times)}")
+        if distance <= 0:
+            raise ValueError("distance must be positive")
+        if any(t <= 0 for t in hourly_times):
+            raise ValueError("all hourly times must be positive")
         
+        # Ensure nodes exist
         self.add_node(from_node)
         self.add_node(to_node)
-        self.adjacency_list[from_node].append((to_node, distance, hourly_times))
+        
+        # Add edge
+        self.adjacency_list[from_node].append((to_node, distance, hourly_times.copy()))
+        pass
     
     def get_neighbors(self, node_id):
         """Get all outgoing edges from a node.
@@ -60,7 +68,9 @@ class Graph:
         Returns:
             List of tuples: [(neighbor_id, distance, [times]), ...]
         """
-        return self.adjacency_list.get(node_id, [])
+        if node_id not in self.adjacency_list:
+            return []
+        return self.adjacency_list[node_id].copy()
     
     def get_all_nodes(self):
         """Get all node IDs in the graph.
