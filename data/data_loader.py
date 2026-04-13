@@ -9,13 +9,14 @@ class DataLoader:
     """Load and save graph data to/from files (JSON format)."""
     
     @staticmethod
-    def save_graph(graph, filepath):
+    def save_graph(graph, filepath, indent=None):
         """
         Save graph to file.
         
         Args:
             graph: Graph object to save
             filepath: Path to save to
+            indent: Optional indentation level (None for compact, 2 for readable). Default: None
         """
         # Convert adjacency list to JSON-serializable format
         data = {}
@@ -30,7 +31,7 @@ class DataLoader:
             ]
         
         with open(filepath, 'w') as f:
-            json.dump(data, f, indent=2)
+            json.dump(data, f, indent=indent)
     
     @staticmethod
     def load_graph(filepath):
@@ -62,8 +63,14 @@ class DataLoader:
         return graph
     
     @staticmethod
-    def export_for_evaluation(graph, filepath):
-        """Export graph statistics for evaluation"""
+    def export_for_evaluation(graph, filepath, indent=None):
+        """Export graph statistics for evaluation
+        
+        Args:
+            graph: Graph object to analyze
+            filepath: Path to save statistics to
+            indent: Optional indentation level (None for compact, 2 for readable). Default: None
+        """
         stats = {
             'num_nodes': graph.get_node_count(),
             'num_edges': graph.get_edge_count(),
@@ -71,4 +78,4 @@ class DataLoader:
         }
         
         with open(filepath, 'w') as f:
-            json.dump(stats, f, indent=2)
+            json.dump(stats, f, indent=indent)

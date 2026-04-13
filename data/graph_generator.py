@@ -37,11 +37,11 @@ class GraphGenerator:
         """Add edges to graph with randomly selected neighbors."""
         for node_id in range(num_nodes):
             num_neighbors = min(edges_per_node, num_nodes - 1)
-            neighbors = random.sample(range(num_nodes), num_neighbors)
+            candidate_neighbors = [neighbor for neighbor in range(num_nodes) if neighbor != node_id]
+            neighbors = random.sample(candidate_neighbors, num_neighbors)
             for neighbor in neighbors:
-                if neighbor != node_id:  # Avoid self-loops
-                    distance, hourly_times = GraphGenerator._generate_edge_data()
-                    graph.add_edge(node_id, neighbor, distance, hourly_times)
+                distance, hourly_times = GraphGenerator._generate_edge_data()
+                graph.add_edge(node_id, neighbor, distance, hourly_times)
     
     @staticmethod
     def _generate_edge_data():
@@ -60,12 +60,13 @@ class GraphGenerator:
     def _generate_travel_times(base_time):
         """
         Generate 24-hour travel time profile with rush hour variations.
+        All hourly values are clamped to [MIN_TRAVEL_TIME, MAX_TRAVEL_TIME] range.
         
         Args:
             base_time: Base travel time
         
         Returns:
-            List of 24 hourly travel time values
+            List of hourly travel time values, all within [MIN_TRAVEL_TIME, MAX_TRAVEL_TIME]
         """
         hourly_times = []
         for hour in range(HOURS_PER_DAY):
@@ -79,5 +80,7 @@ class GraphGenerator:
             else:
                 variation = random.uniform(0.8, 1.2)
                 travel_time = base_time * variation
+            # Clamp all values to configured bounds
+            travel_time = max(MIN_TRAVEL_TIME, min(travel_time, MAX_TRAVEL_TIME))
             hourly_times.append(travel_time)
         return hourly_times

@@ -25,7 +25,7 @@
 **Report Section:** Design section
 
 #### Week 1 (Apr 2–8) — Setup & Foundation
-- ✅ Github repository creation (DONE)
+- ✅ GitHub repository creation (DONE)
 - ✅ Graph class implementation (DONE — using adjacency list in `core/graph.py`)
 - 🔲 **CODE:** Implement `Path` class in `core/path.py`
   - Methods: `__init__()`, `get_node_sequence()`, `__str__()`, `__repr__()`, `__bool__()`

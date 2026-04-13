@@ -14,6 +14,8 @@ Internal format:
 This is memory-efficient and optimal for Dijkstra's algorithm.
 """
 
+from utils.constants import HOURS_PER_DAY
+
 class Graph:
     """
     Represents a map as a graph with nodes (locations) and edges (roads).
@@ -40,10 +42,10 @@ class Graph:
             from_node: Source node ID
             to_node: Destination node ID
             distance: Fixed distance between nodes
-            hourly_times: List of 24 travel times (one per hour)
+            hourly_times: List of hourly travel times (count per HOURS_PER_DAY from constants)
         """
-        if len(hourly_times) != 24:
-            raise ValueError(f"hourly_times must have exactly 24 values, got {len(hourly_times)}")
+        if len(hourly_times) != HOURS_PER_DAY:
+            raise ValueError(f"hourly_times must have exactly {HOURS_PER_DAY} values, got {len(hourly_times)}")
         
         self.add_node(from_node)
         self.add_node(to_node)
