@@ -23,7 +23,7 @@ class PathFinder:
         """
         self.graph = graph
     
-    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None):
+    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None, hour=0):
         if avoid_nodes is None: 
             avoid_nodes = set()
 
@@ -54,7 +54,8 @@ class PathFinder:
                 break
                 
             # loop through neighbors to update distances 
-            for neighbor, edge_data in self.graph.get_neighbors(current_node):
+            for neighbor, dist, times in self.graph.get_neighbors(current_node):
+                edge_data = (dist, times)
                 # Skip if the neighbor is in the avoid_nodes set
                 if neighbor in avoid_nodes:
                     continue
@@ -134,13 +135,14 @@ class PathFinder:
         
         Returns:
             Path object with minimum distance
-        
-        TODO: Create a weight function that extracts distance (index 1) from edge tuple.
-              Call dijkstra() with this weight function.
-              Set the returned path's optimization_type to "distance".
-              Return the path.
         """
-        pass
+        def weight_fn(edge_data):
+            return edge_data[0]  # distance is first element
+        
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges)
+        if path:
+            path.optimization_type = "distance"
+        return path
     
     def find_shortest_time_path(self, source, destination, hour=0, avoid_nodes=None, avoid_edges=None):
         """
@@ -155,14 +157,15 @@ class PathFinder:
         
         Returns:
             Path object with minimum travel time
-        
-        TODO: Clamp hour to 0-23 range.
-              Create a weight function that extracts travel time at the given hour (index 2[hour]) from edge tuple.
-              Call dijkstra() with this weight function.
-              Set the returned path's optimization_type to "time_hour_{hour}".
-              Return the path.
         """
-        pass
+        hour = max(0, min(23, hour))  # clamp hour
+        def weight_fn(edge_data):
+            return edge_data[1][hour]  # time_array[hour]
+        
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour)
+        if path:
+            path.optimization_type = f"time_hour_{hour}"
+        return path
     
     def find_paths(self, source, destination, hour=0, avoid_nodes=None, avoid_edges=None):
         """
@@ -177,9 +180,7 @@ class PathFinder:
         
         Returns:
             Tuple of (distance_path, time_path) - both Path objects (may be None if no path)
-        
-        TODO: Call find_shortest_distance_path() with the given parameters.
-              Call find_shortest_time_path() with the given parameters.
-              Return both results as a tuple.
         """
-        pass
+        distance_path = self.find_shortest_distance_path(source, destination, avoid_nodes, avoid_edges)
+        time_path = self.find_shortest_time_path(source, destination, hour, avoid_nodes, avoid_edges)
+        return distance_path, time_path

@@ -95,3 +95,20 @@ class Graph:
             Number of edges
         """
         return sum(len(neighbors) for neighbors in self.adjacency_list.values())
+    
+    def get_edge_data(self, from_node, to_node):
+        """Get edge data between two nodes.
+        
+        Args:
+            from_node: Source node ID
+            to_node: Destination node ID
+        
+        Returns:
+            Tuple (distance, [times]) or None if no edge
+        """
+        if from_node not in self.adjacency_list:
+            return None
+        for neighbor, distance, times in self.adjacency_list[from_node]:
+            if neighbor == to_node:
+                return (distance, times)
+        return None
