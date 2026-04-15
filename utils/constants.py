@@ -8,6 +8,12 @@ DEFAULT_EDGES_PER_NODE = 7        # Average edges per node
 MAX_DISTANCE = 1000               # Maximum edge distance
 MIN_DISTANCE = 1                  # Minimum edge distance
 
+# Grid-based graph generation parameters
+GRID_EDGE_REMOVAL_PROB = 0.4      # Probability to remove orthogonal edge (40% default)
+GRID_HIGHWAY_PROB = 0.15          # Probability to mark edge as highway (15% default)
+HIGHWAY_DISTANCE_FACTOR = 0.7     # Highway distances are 30-50% shorter (0.7 of max)
+HIGHWAY_TIME_FACTOR = 0.8         # Highway travel times are 20% faster base
+
 # Time configuration
 HOURS_PER_DAY = 24                # Hours to track travel times for
 MIN_TRAVEL_TIME = 1               # Minimum travel time
