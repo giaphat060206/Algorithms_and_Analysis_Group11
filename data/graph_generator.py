@@ -34,14 +34,20 @@ class GraphGenerator:
     
     @staticmethod
     def _add_edges(graph, num_nodes, edges_per_node):
-        """Add edges to graph with randomly selected neighbors."""
+        """Add bidirectional edges to graph with randomly selected neighbors.
+        
+        Each road (edge) can be traveled in both directions with the same distance
+        and travel time profile, reflecting real-world road networks.
+        """
         for node_id in range(num_nodes):
             num_neighbors = min(edges_per_node, num_nodes - 1)
             candidate_neighbors = [neighbor for neighbor in range(num_nodes) if neighbor != node_id]
             neighbors = random.sample(candidate_neighbors, num_neighbors)
             for neighbor in neighbors:
                 distance, hourly_times = GraphGenerator._generate_edge_data()
-                graph.add_edge(node_id, neighbor, distance, hourly_times)
+                # Add bidirectional edges: roads connect in both directions
+                graph.add_edge(node_id, neighbor, distance, hourly_times)      # A → B
+                graph.add_edge(neighbor, node_id, distance, hourly_times)      # B → A
     
     @staticmethod
     def _generate_edge_data():

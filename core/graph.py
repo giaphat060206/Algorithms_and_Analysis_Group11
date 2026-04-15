@@ -57,7 +57,6 @@ class Graph:
         
         # Add edge
         self.adjacency_list[from_node].append((to_node, distance, hourly_times.copy()))
-        pass
     
     def get_neighbors(self, node_id):
         """Get all outgoing edges from a node.
