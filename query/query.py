@@ -32,7 +32,10 @@ class Query:
         # cast all parameters to the correct type
         self.source = int(source)
         self.destination = int(destination)
-        self.hour = int(hour)
+        # Normalize hour to 0-23 range using modulo
+        self.hour = int(hour) % 24
+        
+        # Use sets for O(1) membership lookup performance
         self.avoid_nodes = {int(n) for n in avoid_nodes} if avoid_nodes else set()
         self.avoid_edges = {(int(u), int(v)) for u, v in avoid_edges} if avoid_edges else set()
     
@@ -56,19 +59,25 @@ class Query:
         """
         all_nodes = graph.get_all_nodes()
 
-        # check the validity of the query with the graph
+        # 1. Existence Checks
         if self.source not in all_nodes:
             return False, f"Error: Source node {self.source} does not exist in the graph"
         
         if self.destination not in all_nodes:
             return False, f"Error: Destination node {self.destination} does not exist in the graph"
             
+        # 2. Logic Checks
         if self.source == self.destination:
             return False, "Error: Source and destination nodes cannot be the same"
 
-        if self.hour < 0 or self.hour > 23:
-            return False, f"Error: Hour must be between 0 and 23. Received {self.hour}"
+        # 3. Constraint Conflicts (Edge Cases)
+        if self.source in self.avoid_nodes:
+            return False, f"Error: Conflict - Source node {self.source} is in avoid_nodes list"
+            
+        if self.destination in self.avoid_nodes:
+            return False, f"Error: Conflict - Destination node {self.destination} is in avoid_nodes list"
 
+        # 4. Avoidance Validity Checks
         for node in self.avoid_nodes:
             if node not in all_nodes:
                 return False, f"Error: Avoid node {node} does not exist in the graph"
@@ -80,22 +89,14 @@ class Query:
         return True, ""
     
     def __repr__(self):
-        """String representation.
-        
-        TODO: Return a detailed string representation like:
-              Query(src=1, dst=5, hour=14, avoid_nodes={2,3}, avoid_edges={(1,2)})
-        """
-        avoid_n_str = f", avoid_nodes={self.avoid_nodes}" if self.avoid_nodes else ""
-        avoid_e_str = f", avoid_edges={self.avoid_edges}" if self.avoid_edges else ""
-        return f"Query(src={self.source}, dst={self.destination}, hour={self.hour}{avoid_n_str}{avoid_e_str})"
+        """String representation for debugging."""
+        avoid_n = f", avoid_nodes={self.avoid_nodes}" if self.avoid_nodes else ""
+        avoid_e = f", avoid_edges={self.avoid_edges}" if self.avoid_edges else ""
+        return f"Query(src={self.source}, dst={self.destination}, hour={self.hour}{avoid_n}{avoid_e})"
     
     def __str__(self):
-        """Human-readable format.
-        
-        TODO: Return a readable string like:
-              Query: 1 → 5 at hour 14, avoiding nodes: {2,3}, avoiding edges: {(1,2)}
-        """
-        avoid_n_str = f", avoiding nodes: {self.avoid_nodes}" if self.avoid_nodes else ""
-        avoid_e_str = f", avoiding edges: {self.avoid_edges}" if self.avoid_edges else ""
-        return f"Query: {self.source} → {self.destination} at hour {self.hour}{avoid_n_str}{avoid_e_str}"
+        """Human-readable format."""
+        avoid_n = f", avoiding: {list(self.avoid_nodes)}" if self.avoid_nodes else ""
+        avoid_e = f", avoiding edges: {list(self.avoid_edges)}" if self.avoid_edges else ""
+        return f"Query: {self.source} → {self.destination} at hour {self.hour}{avoid_n}{avoid_e}"
  
