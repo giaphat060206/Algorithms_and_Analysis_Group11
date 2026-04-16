@@ -17,6 +17,7 @@ import os
 # Add query path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'query'))
 from test_cases import TestCases
+from evaluation.test_cases import TestScenarios
 
 class EvaluationRunner:
     """
@@ -32,6 +33,7 @@ class EvaluationRunner:
     def __init__(self):
         """Initialize evaluation runner"""
         self.test_cases = TestCases()
+        self.test_scenarios = TestScenarios()
 
     def run_scenario_test(self, scenario_name: str, graph_generator=None, pathfinder_class=None) -> Dict[str, Any]:
         """
@@ -51,8 +53,11 @@ class EvaluationRunner:
             return {'error': f'Scenario {scenario_name} not found'}
 
         print(f"Running scenario: {scenario_name}")
-        print(f"Graph: {scenario['num_nodes']} nodes, {scenario['edges_per_node']} edges/node")
-        print(f"Queries: {scenario['num_queries']} tests")
+        num_nodes = scenario.get('num_nodes', scenario.get('graph_size', 100))
+        edges_per_node = scenario.get('edges_per_node', 5)
+        num_queries = scenario.get('num_queries', 10)
+        print(f"Graph: {num_nodes} nodes, {edges_per_node} edges/node")
+        print(f"Queries: {num_queries} tests")
 
         results = {
             'scenario_name': scenario_name,
@@ -93,6 +98,13 @@ class EvaluationRunner:
         all_scenarios.extend(self.test_cases.get_constraint_tests())
         all_scenarios.extend(self.test_cases.get_hourly_variation_tests())
 
+        # Add comprehensive scenarios (limit to avoid too many)
+        comprehensive_scenarios = self.test_scenarios.generate_comprehensive_test_scenarios()
+        # Sample a subset to avoid running thousands of scenarios
+        if len(comprehensive_scenarios) > 20:
+            comprehensive_scenarios = random.sample(comprehensive_scenarios, 20)
+        all_scenarios.extend(comprehensive_scenarios)
+
         results = {
             'total_scenarios': len(all_scenarios),
             'scenarios': [],
@@ -132,6 +144,195 @@ class EvaluationRunner:
             'results': results,
             'recommendations': self._generate_recommendations(results)
         }
+
+    def run_full_evaluation(self, graph_generator=None, pathfinder_class=None) -> Dict[str, Any]:
+        """
+        Orchestrate all benchmarks - comprehensive evaluation.
+
+        Args:
+            graph_generator: GraphGenerator class (optional)
+            pathfinder_class: PathFinder class (optional)
+
+        Returns:
+            Complete evaluation results
+        """
+        print("Starting Full Evaluation...")
+        print("=" * 50)
+
+        results = {
+            'evaluation_type': 'full_evaluation',
+            'timestamp': time.time(),
+            'sections': {}
+        }
+
+        # Run complexity analysis
+        print("Running complexity analysis...")
+        complexity_results = self.run_complexity_analysis(graph_generator, pathfinder_class)
+        results['sections']['complexity_analysis'] = complexity_results
+
+        # Run scalability tests
+        print("Running scalability tests...")
+        scalability_results = self.run_scalability_tests(graph_generator, pathfinder_class)
+        results['sections']['scalability_tests'] = scalability_results
+
+        # Run comprehensive scenario tests
+        print("Running comprehensive scenario tests...")
+        scenario_results = self.run_all_scenarios(graph_generator, pathfinder_class)
+        results['sections']['scenario_tests'] = scenario_results
+
+        # Compile final results
+        print("Compiling results...")
+        compiled_results = self.compile_results(results)
+        results['compiled_results'] = compiled_results
+
+        print("Full evaluation completed!")
+        return results
+
+    def run_complexity_analysis(self, graph_generator=None, pathfinder_class=None) -> Dict[str, Any]:
+        """
+        Run tests on different graph sizes for complexity analysis.
+
+        Args:
+            graph_generator: GraphGenerator class (optional)
+            pathfinder_class: PathFinder class (optional)
+
+        Returns:
+            Complexity analysis results
+        """
+        print("Running Complexity Analysis...")
+        scenarios = self.test_scenarios.get_complexity_analysis_scenarios()
+
+        results = {
+            'analysis_type': 'complexity_analysis',
+            'graph_sizes': [100, 1000, 5000, 10000],
+            'scenarios': []
+        }
+
+        for scenario in scenarios:
+            print(f"  Testing {scenario['name']}...")
+            scenario_result = self.run_scenario_test(scenario['name'], graph_generator, pathfinder_class)
+            results['scenarios'].append(scenario_result)
+
+        # Analyze complexity trends
+        results['complexity_trends'] = self._analyze_complexity_trends(results['scenarios'])
+
+        return results
+
+    def run_scalability_tests(self, graph_generator=None, pathfinder_class=None) -> Dict[str, Any]:
+        """
+        Test with 100, 1000, 5000, 10000 nodes for scalability analysis.
+
+        Args:
+            graph_generator: GraphGenerator class (optional)
+            pathfinder_class: PathFinder class (optional)
+
+        Returns:
+            Scalability test results
+        """
+        print("Running Scalability Tests...")
+        scenarios = self.test_scenarios.get_scalability_test_scenarios()
+
+        results = {
+            'test_type': 'scalability_tests',
+            'graph_sizes': [100, 1000, 5000, 10000],
+            'scenarios': []
+        }
+
+        for scenario in scenarios:
+            print(f"  Testing {scenario['name']}...")
+            scenario_result = self.run_scenario_test(scenario['name'], graph_generator, pathfinder_class)
+            results['scenarios'].append(scenario_result)
+
+        # Analyze scalability
+        results['scalability_analysis'] = self._analyze_scalability(results['scenarios'])
+
+        return results
+
+    def compile_results(self, evaluation_results: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Collect metrics into structured output.
+
+        Args:
+            evaluation_results: Results from run_full_evaluation
+
+        Returns:
+            Compiled metrics and analysis
+        """
+        print("Compiling Evaluation Results...")
+
+        compiled = {
+            'summary': {
+                'total_scenarios_run': 0,
+                'total_queries_executed': 0,
+                'average_performance': 0,
+                'total_memory_usage': 0,
+                'scalability_assessment': 'Unknown'
+            },
+            'performance_metrics': {
+                'by_graph_size': {},
+                'by_query_type': {},
+                'by_hour_period': {}
+            },
+            'complexity_analysis': {},
+            'recommendations': []
+        }
+
+        all_scenarios = []
+
+        # Collect scenarios from all sections
+        for section_name, section_results in evaluation_results.get('sections', {}).items():
+            if 'scenarios' in section_results:
+                all_scenarios.extend(section_results['scenarios'])
+
+        if not all_scenarios:
+            compiled['summary']['note'] = 'No scenarios were executed'
+            return compiled
+
+        # Calculate summary statistics
+        completed_scenarios = [s for s in all_scenarios if s.get('status') == 'completed']
+        compiled['summary']['total_scenarios_run'] = len(completed_scenarios)
+
+        total_queries = sum(s.get('num_queries', 0) for s in completed_scenarios)
+        compiled['summary']['total_queries_executed'] = total_queries
+
+        if completed_scenarios:
+            avg_performance = sum(s.get('average_time', 0) for s in completed_scenarios) / len(completed_scenarios)
+            compiled['summary']['average_performance'] = avg_performance
+
+            total_memory = sum(s.get('memory_usage', 0) for s in completed_scenarios)
+            compiled['summary']['total_memory_usage'] = total_memory
+
+        # Analyze by graph size
+        graph_sizes = [100, 1000, 5000, 10000]
+        for size in graph_sizes:
+            size_scenarios = [s for s in completed_scenarios if str(size) in s.get('scenario_name', '')]
+            if size_scenarios:
+                avg_time = sum(s.get('average_time', 0) for s in size_scenarios) / len(size_scenarios)
+                compiled['performance_metrics']['by_graph_size'][size] = {
+                    'average_time': avg_time,
+                    'scenario_count': len(size_scenarios)
+                }
+
+        # Analyze complexity trends
+        if 'complexity_analysis' in evaluation_results.get('sections', {}):
+            complexity_section = evaluation_results['sections']['complexity_analysis']
+            compiled['complexity_analysis'] = complexity_section.get('complexity_trends', {})
+
+        # Generate recommendations
+        compiled['recommendations'] = self._generate_evaluation_recommendations(compiled)
+
+        # Assess scalability
+        if len(graph_sizes) >= 2 and all(size in compiled['performance_metrics']['by_graph_size'] for size in [100, 10000]):
+            small_perf = compiled['performance_metrics']['by_graph_size'][100]['average_time']
+            large_perf = compiled['performance_metrics']['by_graph_size'][10000]['average_time']
+            if large_perf > small_perf * 10:
+                compiled['summary']['scalability_assessment'] = 'Poor'
+            elif large_perf > small_perf * 5:
+                compiled['summary']['scalability_assessment'] = 'Moderate'
+            else:
+                compiled['summary']['scalability_assessment'] = 'Good'
+
+        return compiled
 
     def generate_evaluation_report(self, results: Dict[str, Any]) -> str:
         """
@@ -197,6 +398,7 @@ class EvaluationRunner:
 
     def _find_scenario(self, scenario_name: str) -> Optional[Dict[str, Any]]:
         """Find a scenario by name across all test types."""
+        # First try the old TestCases
         all_scenarios = []
         all_scenarios.extend(self.test_cases.get_small_graph_tests())
         all_scenarios.extend(self.test_cases.get_medium_graph_tests())
@@ -207,6 +409,19 @@ class EvaluationRunner:
         for scenario in all_scenarios:
             if scenario['name'] == scenario_name:
                 return scenario
+
+        # Then try the new TestScenarios
+        comprehensive_scenarios = self.test_scenarios.generate_comprehensive_test_scenarios()
+        for scenario in comprehensive_scenarios:
+            if scenario['name'] == scenario_name:
+                return scenario
+
+        # Try scalability scenarios
+        scalability_scenarios = self.test_scenarios.get_scalability_test_scenarios()
+        for scenario in scalability_scenarios:
+            if scenario['name'] == scenario_name:
+                return scenario
+
         return None
 
     def _run_actual_scenario(self, scenario: Dict[str, Any], graph_generator, pathfinder_class) -> Dict[str, Any]:
@@ -231,92 +446,98 @@ class EvaluationRunner:
     def _generate_queries_for_scenario(self, scenario: Dict[str, Any], graph) -> List:
         """Generate queries based on scenario configuration."""
         queries = []
-        num_nodes = scenario['num_nodes']
-        query_types = scenario.get('query_types', ['simple'])
+        num_nodes = scenario.get('graph_size', scenario.get('num_nodes', 100))
+        num_queries = scenario.get('num_queries', 10)
+        query_type = scenario.get('query_type', 'simple')
+        constraints = scenario.get('constraints', {})
+        hour = scenario.get('hour', 9)
+        path_length_range = scenario.get('path_length_range', (1, 50))
 
-        for i in range(scenario['num_queries']):
-            # Generate random source and destination
+        for i in range(num_queries):
+            # Generate source and destination with distance constraints
+            min_dist, max_dist = path_length_range
             source = random.randint(0, num_nodes - 1)
             destination = random.randint(0, num_nodes - 1)
 
-            # Ensure source != destination
-            while destination == source:
+            # Ensure minimum distance if specified
+            attempts = 0
+            while attempts < 10:
+                # For simplicity, just ensure source != destination
+                if destination != source:
+                    break
                 destination = random.randint(0, num_nodes - 1)
+                attempts += 1
 
             # Create query based on type
-            query_type = random.choice(query_types)
-
             if query_type == 'simple':
-                # Basic query
-                query = self._create_simple_query(source, destination)
-            elif query_type == 'constrained':
-                # Query with constraints
-                query = self._create_constrained_query(source, destination, num_nodes)
-            elif query_type == 'hourly':
-                # Query with specific hour
-                query = self._create_hourly_query(source, destination)
+                query = self._create_simple_query(source, destination, hour)
             elif query_type == 'avoid_nodes':
-                # Query avoiding specific nodes
-                query = self._create_avoid_nodes_query(source, destination, num_nodes)
+                avoid_count = constraints.get('avoid_nodes', 1)
+                query = self._create_avoid_nodes_query(source, destination, num_nodes, avoid_count, hour)
             elif query_type == 'avoid_edges':
-                # Query avoiding specific edges
-                query = self._create_avoid_edges_query(source, destination, num_nodes)
+                avoid_count = constraints.get('avoid_edges', 1)
+                query = self._create_avoid_edges_query(source, destination, num_nodes, avoid_count, hour)
+            elif query_type == 'combined_constraints':
+                avoid_nodes = constraints.get('avoid_nodes', 1)
+                avoid_edges = constraints.get('avoid_edges', 1)
+                query = self._create_combined_constraints_query(source, destination, num_nodes, avoid_nodes, avoid_edges, hour)
+            elif query_type == 'hourly_variation':
+                query = self._create_hourly_query(source, destination, hour)
             else:
-                query = self._create_simple_query(source, destination)
+                query = self._create_simple_query(source, destination, hour)
 
             queries.append(query)
 
         return queries
 
-    def _create_simple_query(self, source: int, destination: int):
+    def _create_simple_query(self, source: int, destination: int, hour: int = 9):
         """Create a simple query (when Query class is implemented)."""
         # For now, return a dict - will be converted to Query object when implemented
         return {
             'source': source,
             'destination': destination,
-            'hour': 9,  # Default morning hour
+            'hour': hour,
             'avoid_nodes': None,
             'avoid_edges': None
         }
 
-    def _create_constrained_query(self, source: int, destination: int, num_nodes: int):
+    def _create_constrained_query(self, source: int, destination: int, num_nodes: int, hour: int = 9):
         """Create a query with constraints."""
         avoid_nodes = set(random.sample(range(num_nodes), min(3, num_nodes // 10)))
         return {
             'source': source,
             'destination': destination,
-            'hour': random.randint(0, 23),
+            'hour': hour,
             'avoid_nodes': avoid_nodes,
             'avoid_edges': None
         }
 
-    def _create_hourly_query(self, source: int, destination: int):
+    def _create_hourly_query(self, source: int, destination: int, hour: int = 9):
         """Create a query for a specific hour."""
         return {
             'source': source,
             'destination': destination,
-            'hour': random.randint(0, 23),
+            'hour': hour,
             'avoid_nodes': None,
             'avoid_edges': None
         }
 
-    def _create_avoid_nodes_query(self, source: int, destination: int, num_nodes: int):
+    def _create_avoid_nodes_query(self, source: int, destination: int, num_nodes: int, avoid_count: int = 1, hour: int = 9):
         """Create a query that avoids specific nodes."""
-        avoid_count = random.randint(1, min(5, num_nodes // 20))
-        avoid_nodes = set(random.sample(range(num_nodes), avoid_count))
+        avoid_nodes = set(random.sample(range(num_nodes), min(avoid_count, num_nodes // 10)))
         return {
             'source': source,
             'destination': destination,
-            'hour': 9,
+            'hour': hour,
             'avoid_nodes': avoid_nodes,
             'avoid_edges': None
         }
 
-    def _create_avoid_edges_query(self, source: int, destination: int, num_nodes: int):
+    def _create_avoid_edges_query(self, source: int, destination: int, num_nodes: int, avoid_count: int = 1, hour: int = 9):
         """Create a query that avoids specific edges."""
         # For simplicity, just avoid some random edges
         avoid_edges = set()
-        for _ in range(random.randint(1, 3)):
+        for _ in range(min(avoid_count, 5)):
             from_node = random.randint(0, num_nodes - 1)
             to_node = random.randint(0, num_nodes - 1)
             if from_node != to_node:
@@ -324,15 +545,33 @@ class EvaluationRunner:
         return {
             'source': source,
             'destination': destination,
-            'hour': 9,
+            'hour': hour,
             'avoid_nodes': None,
+            'avoid_edges': avoid_edges
+        }
+
+    def _create_combined_constraints_query(self, source: int, destination: int, num_nodes: int, avoid_nodes_count: int = 1, avoid_edges_count: int = 1, hour: int = 9):
+        """Create a query with both node and edge constraints."""
+        avoid_nodes = set(random.sample(range(num_nodes), min(avoid_nodes_count, num_nodes // 10)))
+        avoid_edges = set()
+        for _ in range(min(avoid_edges_count, 5)):
+            from_node = random.randint(0, num_nodes - 1)
+            to_node = random.randint(0, num_nodes - 1)
+            if from_node != to_node:
+                avoid_edges.add((from_node, to_node))
+        return {
+            'source': source,
+            'destination': destination,
+            'hour': hour,
+            'avoid_nodes': avoid_nodes,
             'avoid_edges': avoid_edges
         }
 
     def _generate_mock_results(self, scenario: Dict[str, Any]) -> Dict[str, Any]:
         """Generate mock results for demonstration when components aren't implemented."""
-        num_queries = scenario['num_queries']
-        base_time = scenario['num_nodes'] * 0.01  # Rough scaling
+        num_nodes = scenario.get('num_nodes', scenario.get('graph_size', 100))
+        num_queries = scenario.get('num_queries', 10)
+        base_time = num_nodes * 0.01  # Rough scaling
 
         # Generate mock timing data
         individual_times = []
@@ -348,7 +587,8 @@ class EvaluationRunner:
         max_time = max(individual_times)
 
         # Mock memory usage (rough estimate)
-        memory_mb = scenario['num_nodes'] * scenario['edges_per_node'] * 0.0001
+        edges_per_node = scenario.get('edges_per_node', 5)
+        memory_mb = num_nodes * edges_per_node * 0.0001
 
         return {
             'individual_times': individual_times,
@@ -426,6 +666,132 @@ class EvaluationRunner:
 
         if not recommendations:
             recommendations.append("Performance looks good - continue monitoring as graph sizes increase")
+
+        return recommendations
+
+    def _analyze_complexity_trends(self, scenarios: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Analyze complexity trends across different graph sizes."""
+        trends = {
+            'time_complexity': {},
+            'space_complexity': {},
+            'scalability_factor': 1.0
+        }
+
+        # Group by graph size
+        size_groups = {}
+        for scenario in scenarios:
+            if scenario.get('status') == 'completed':
+                size = None
+                name = scenario.get('scenario_name', '')
+                if '100_' in name:
+                    size = 100
+                elif '1000_' in name:
+                    size = 1000
+                elif '5000_' in name:
+                    size = 5000
+                elif '10000_' in name:
+                    size = 10000
+
+                if size:
+                    if size not in size_groups:
+                        size_groups[size] = []
+                    size_groups[size].append(scenario)
+
+        # Calculate trends
+        sizes = sorted(size_groups.keys())
+        if len(sizes) >= 2:
+            base_size = sizes[0]
+            base_time = sum(s.get('average_time', 0) for s in size_groups[base_size]) / len(size_groups[base_size])
+
+            for size in sizes[1:]:
+                size_time = sum(s.get('average_time', 0) for s in size_groups[size]) / len(size_groups[size])
+                ratio = size_time / base_time if base_time > 0 else 0
+                size_ratio = size / base_size
+                trends['time_complexity'][size] = {
+                    'time_ratio': ratio,
+                    'size_ratio': size_ratio,
+                    'complexity_estimate': 'O(n^2)' if ratio > size_ratio * size_ratio * 0.5 else 'O(n log n)' if ratio > size_ratio * 2 else 'O(n)'
+                }
+
+        return trends
+
+    def _analyze_scalability(self, scenarios: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Analyze scalability across graph sizes."""
+        analysis = {
+            'performance_scaling': {},
+            'memory_scaling': {},
+            'bottlenecks_identified': []
+        }
+
+        # Similar to complexity analysis but focused on scalability
+        size_groups = {}
+        for scenario in scenarios:
+            if scenario.get('status') == 'completed':
+                size = None
+                name = scenario.get('scenario_name', '')
+                if '100_' in name:
+                    size = 100
+                elif '1000_' in name:
+                    size = 1000
+                elif '5000_' in name:
+                    size = 5000
+                elif '10000_' in name:
+                    size = 10000
+
+                if size:
+                    if size not in size_groups:
+                        size_groups[size] = []
+                    size_groups[size].append(scenario)
+
+        sizes = sorted(size_groups.keys())
+        if len(sizes) >= 2:
+            for i in range(1, len(sizes)):
+                curr_size = sizes[i]
+                prev_size = sizes[i-1]
+
+                curr_avg_time = sum(s.get('average_time', 0) for s in size_groups[curr_size]) / len(size_groups[curr_size])
+                prev_avg_time = sum(s.get('average_time', 0) for s in size_groups[prev_size]) / len(size_groups[prev_size])
+
+                scaling_factor = curr_avg_time / prev_avg_time if prev_avg_time > 0 else 0
+                analysis['performance_scaling'][f'{prev_size}_to_{curr_size}'] = scaling_factor
+
+                if scaling_factor > 5:
+                    analysis['bottlenecks_identified'].append(f'Performance degradation from {prev_size} to {curr_size} nodes')
+
+        return analysis
+
+    def _generate_evaluation_recommendations(self, compiled_results: Dict[str, Any]) -> List[str]:
+        """Generate recommendations based on compiled evaluation results."""
+        recommendations = []
+
+        summary = compiled_results.get('summary', {})
+
+        # Performance recommendations
+        avg_perf = summary.get('average_performance', 0)
+        if avg_perf > 1000:  # Over 1 second
+            recommendations.append("High average query time detected - consider algorithm optimization")
+        elif avg_perf > 100:  # Over 100ms
+            recommendations.append("Moderate query times - monitor performance for larger graphs")
+
+        # Scalability recommendations
+        scalability = summary.get('scalability_assessment', 'Unknown')
+        if scalability == 'Poor':
+            recommendations.append("Poor scalability - review algorithm complexity and data structures")
+        elif scalability == 'Moderate':
+            recommendations.append("Moderate scaling - acceptable but consider optimizations for larger datasets")
+
+        # Memory recommendations
+        total_memory = summary.get('total_memory_usage', 0)
+        if total_memory > 1000:  # Over 1GB
+            recommendations.append("High memory usage - implement memory optimization techniques")
+
+        # Graph size specific recommendations
+        perf_by_size = compiled_results.get('performance_metrics', {}).get('by_graph_size', {})
+        if 10000 in perf_by_size and perf_by_size[10000]['average_time'] > 5000:
+            recommendations.append("10,000 node graphs showing poor performance - consider parallel processing or approximation algorithms")
+
+        if not recommendations:
+            recommendations.append("Evaluation completed successfully - performance metrics look good")
 
         return recommendations
         pass
