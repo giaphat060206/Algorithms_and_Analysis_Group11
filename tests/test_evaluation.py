@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """
-Quick test script for the evaluation system
+Quick test script for the evaluation system (moved from query/ to tests/)
 """
 
 import sys
 import os
 
 # Add paths
-sys.path.insert(0, os.path.dirname(__file__))
-sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'evaluation')))
 
-from test_cases import TestCases
+from query.test_cases import TestCases
 from evaluation_runner import EvaluationRunner
 
 def main():
