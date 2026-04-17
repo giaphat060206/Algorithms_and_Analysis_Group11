@@ -35,13 +35,8 @@ class QueryProcessor:
                 - 'error': error message if invalid
                 - 'distance_path': Path object (or None)
                 - 'time_path': Path object (or None)
-        
-        TODO: 1. Validate the query using query.is_valid(graph)
-              2. If invalid, return dict with valid=False, error=message, paths=None
-              3. If valid, call pathfinder.find_paths() with query parameters
-              4. Check if paths were found
-              5. Return result dict with valid=True, error='', and path objects
         """
+        # 1. Validate the query against the graph
         is_valid, error_msg = query.is_valid(self.graph)
 
         if not is_valid:
@@ -52,6 +47,7 @@ class QueryProcessor:
                 'time_path': None
             }
 
+        # 2. Call pathfinder to search for paths
         distance_path, time_path = self.pathfinder.find_paths(
             source=query.source,
             destination=query.destination,
@@ -60,14 +56,16 @@ class QueryProcessor:
             avoid_edges=query.avoid_edges
         )
 
+        # 3. Check if any paths were found
         if distance_path is None and time_path is None:
             return {
                 'valid': True,
-                'error': "No valid path exists between the source and destination with the given constraints.",
+                'error': "No path found: The destination is unreachable with the given constraints.",
                 'distance_path': None,
                 'time_path': None
             }
 
+        # 4. Return successful result
         return {
             'valid': True,
             'error': "",

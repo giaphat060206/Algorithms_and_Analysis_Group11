@@ -62,7 +62,7 @@ class PathFinder:
                 if (current_node, neighbor) in avoid_edges or (neighbor, current_node) in avoid_edges:
                     continue
                     
-                # construct edge_data tuple for weight function
+                # weight_fn expects (distance, times) or similar based on how it's defined
                 edge_data = (distance, times)
                 weight = weight_fn(edge_data)
                 
