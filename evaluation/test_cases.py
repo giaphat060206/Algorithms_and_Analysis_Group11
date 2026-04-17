@@ -2,7 +2,7 @@
 Test scenarios for comprehensive evaluation
 """
 
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any
 import random
 
 class TestScenarios:
@@ -180,7 +180,7 @@ class TestScenarios:
                 'name': f'rush_hour_{hour}',
                 'hour': hour,
                 'period': 'rush_hour',
-                'description': f' Rush hour at {hour}:00',
+                'description': f'Rush hour at {hour}:00',
                 'expected_congestion': 'high'
             })
 

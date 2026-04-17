@@ -7,24 +7,11 @@ import time
 from typing import List, Dict, Any, Optional
 import sys
 import os
+import importlib.util
 
 # Add performance_tester to path
 sys.path.insert(0, os.path.dirname(__file__))
 from performance_tester import PerformanceTester
-import sys
-import os
-
-# Add paths
-sys.path.insert(0, os.path.dirname(__file__))  # evaluation folder
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'query'))
-from test_cases import TestCases
-
-# Import TestScenarios from local test_cases module
-import importlib.util
-spec = importlib.util.spec_from_file_location("local_test_cases", os.path.join(os.path.dirname(__file__), "test_cases.py"))
-local_test_cases = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(local_test_cases)
-TestScenarios = local_test_cases.TestScenarios
 
 class EvaluationRunner:
     """
@@ -39,8 +26,22 @@ class EvaluationRunner:
 
     def __init__(self):
         """Initialize evaluation runner"""
+        # Lazy import TestCases and TestScenarios to avoid circular imports
+        test_cases_path = os.path.join(os.path.dirname(__file__), "test_cases.py")
+        spec = importlib.util.spec_from_file_location("local_test_cases", test_cases_path)
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Unable to load module spec for test_cases from {test_cases_path}")
+        local_test_cases = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(local_test_cases)
+        
+        from query.test_cases import TestCases
+        TestScenarios = local_test_cases.TestScenarios
+        
         self.test_cases = TestCases()
         self.test_scenarios = TestScenarios()
+        # Cache comprehensive scenarios for efficiency
+        self._comprehensive_scenarios_cache = None
+        self._scalability_scenarios_cache = None
 
     def run_scenario_test(self, scenario_name: str, graph_generator=None, pathfinder_class=None) -> Dict[str, Any]:
         """
@@ -325,8 +326,19 @@ class EvaluationRunner:
             complexity_section = evaluation_results['sections']['complexity_analysis']
             compiled['complexity_analysis'] = complexity_section.get('complexity_trends', {})
 
-        # Generate recommendations
-        compiled['recommendations'] = self._generate_evaluation_recommendations(compiled)
+        # Group scenarios by graph size using unambiguous field matching
+        graph_sizes = [100, 1000, 5000, 10000]
+        for size in graph_sizes:
+            size_scenarios = [s for s in completed_scenarios 
+                            if s.get('num_nodes') == size or 
+                               s.get('graph_size') == size or
+                               (isinstance(s.get('scenario_name'), str) and f'_{size}' in s.get('scenario_name', ''))]
+            if size_scenarios:
+                avg_time = sum(s.get('average_time', 0) for s in size_scenarios) / len(size_scenarios)
+                compiled['performance_metrics']['by_graph_size'][size] = {
+                    'average_time': avg_time,
+                    'scenario_count': len(size_scenarios)
+                }
 
         # Assess scalability
         if len(graph_sizes) >= 2 and all(size in compiled['performance_metrics']['by_graph_size'] for size in [100, 10000]):
@@ -417,15 +429,19 @@ class EvaluationRunner:
             if scenario['name'] == scenario_name:
                 return scenario
 
-        # Then try the new TestScenarios
-        comprehensive_scenarios = self.test_scenarios.generate_comprehensive_test_scenarios()
-        for scenario in comprehensive_scenarios:
+        # Use cached comprehensive scenarios to avoid regenerating on every lookup
+        if self._comprehensive_scenarios_cache is None:
+            self._comprehensive_scenarios_cache = self.test_scenarios.generate_comprehensive_test_scenarios()
+        
+        for scenario in self._comprehensive_scenarios_cache:
             if scenario['name'] == scenario_name:
                 return scenario
 
-        # Try scalability scenarios
-        scalability_scenarios = self.test_scenarios.get_scalability_test_scenarios()
-        for scenario in scalability_scenarios:
+        # Use cached scalability scenarios
+        if self._scalability_scenarios_cache is None:
+            self._scalability_scenarios_cache = self.test_scenarios.get_scalability_test_scenarios()
+        
+        for scenario in self._scalability_scenarios_cache:
             if scenario['name'] == scenario_name:
                 return scenario
 
@@ -433,8 +449,12 @@ class EvaluationRunner:
 
     def _run_actual_scenario(self, scenario: Dict[str, Any], graph_generator, pathfinder_class) -> Dict[str, Any]:
         """Run actual performance tests with implemented components."""
+        # Handle both num_nodes and graph_size field names for schema compatibility
+        num_nodes = scenario.get('num_nodes', scenario.get('graph_size', 100))
+        edges_per_node = scenario.get('edges_per_node', 5)
+        
         # Generate graph
-        graph = graph_generator.generate_graph(scenario['num_nodes'], scenario['edges_per_node'])
+        graph = graph_generator.generate_graph(num_nodes, edges_per_node)
 
         # Create pathfinder
         pathfinder = pathfinder_class(graph)
@@ -824,11 +844,26 @@ def run_comprehensive_benchmarks():
         end_time = time.time()
 
         total_time = end_time - start_time
-        print(".2f")
+        print(f"Total runtime: {total_time:.2f} seconds")
         print()
 
-        # Generate and display report
-        report = runner.generate_evaluation_report(results)
+        # Generate report from run_full_evaluation results
+        # Adapt results structure to what generate_evaluation_report expects
+        if isinstance(results, dict) and 'sections' in results:
+            sections = results.get('sections', {})
+            scenario_section = sections.get('scenario_tests', {})
+            scenarios = scenario_section.get('scenarios', [])
+            total_scenarios = scenario_section.get('total_scenarios', len(scenarios))
+            summary = results.get('compiled_results', {}).get('summary', {})
+            report_data = {
+                'total_scenarios': total_scenarios,
+                'scenarios': scenarios,
+                'summary': summary
+            }
+        else:
+            report_data = results
+        
+        report = runner.generate_evaluation_report(report_data)
         print(report)
 
         # Save detailed results
@@ -889,11 +924,19 @@ def run_scalability_tests():
         end_time = time.time()
 
         total_time = end_time - start_time
-        print(".2f")
+        print(f"Total runtime: {total_time:.2f} seconds")
         print()
 
-        # Generate report
-        report = runner.generate_evaluation_report({'sections': {'scalability_tests': results}})
+        # Generate report from run_scalability_tests results
+        report_data = {
+            'total_scenarios': len(results.get('scenarios', [])),
+            'scenarios': results.get('scenarios', []),
+            'summary': {
+                'test_type': 'scalability_tests',
+                'graph_sizes': results.get('graph_sizes', [100, 1000, 5000, 10000])
+            }
+        }
+        report = runner.generate_evaluation_report(report_data)
         print(report)
 
         # Save results
@@ -920,11 +963,19 @@ def run_complexity_analysis():
         end_time = time.time()
 
         total_time = end_time - start_time
-        print(".2f")
+        print(f"Total runtime: {total_time:.2f} seconds")
         print()
 
-        # Generate report
-        report = runner.generate_evaluation_report({'sections': {'complexity_analysis': results}})
+        # Generate report from run_complexity_analysis results
+        report_data = {
+            'total_scenarios': len(results.get('scenarios', [])),
+            'scenarios': results.get('scenarios', []),
+            'summary': {
+                'test_type': 'complexity_analysis',
+                'complexity_trends': results.get('complexity_trends', {})
+            }
+        }
+        report = runner.generate_evaluation_report(report_data)
         print(report)
 
         # Save results
