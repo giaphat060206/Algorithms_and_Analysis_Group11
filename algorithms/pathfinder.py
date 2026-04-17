@@ -54,8 +54,7 @@ class PathFinder:
                 break
                 
             # loop through neighbors to update distances 
-            for neighbor, dist, times in self.graph.get_neighbors(current_node):
-                edge_data = (dist, times)
+            for neighbor, distance, times in self.graph.get_neighbors(current_node):
                 # Skip if the neighbor is in the avoid_nodes set
                 if neighbor in avoid_nodes:
                     continue
@@ -63,8 +62,8 @@ class PathFinder:
                 if (current_node, neighbor) in avoid_edges or (neighbor, current_node) in avoid_edges:
                     continue
                     
-                # calculate edge weight based on the weight_fn passed in
-                # edge_data can contain both distance and time_array
+                # construct edge_data tuple for weight function
+                edge_data = (distance, times)
                 weight = weight_fn(edge_data)
                 
                 # calculate the total cost from source to neighbor through current_node
@@ -95,6 +94,7 @@ class PathFinder:
         total_dist = 0
         total_time = 0
         current_hour = hour  # Use the passed hour parameter as starting point
+        fixed_hour = None  # Only set when time-optimized searches need fixed hour
         
         for i in range(len(path_sequence) - 1):
             u = path_sequence[i]
@@ -107,14 +107,21 @@ class PathFinder:
             dist = edge_data[0]
             time_array = edge_data[1]
             
-            # Get travel time at current hour
-            travel_time = time_array[int(current_hour) % 24]
+            # Match the travel-time calculation to the optimization model.
+            # For time-optimized searches, use the same fixed requested hour
+            # for every leg. Otherwise preserve the existing accumulated-hour behavior.
+            if fixed_hour is not None:
+                travel_time = time_array[fixed_hour]
+            else:
+                travel_time = time_array[int(current_hour) % 24]
             
             total_dist += dist
             total_time += travel_time
             
             # Update current hour for next leg (accumulate travel time)
-            current_hour += travel_time
+            # Only accumulate when using the accumulated-hour model
+            if fixed_hour is None:
+                current_hour += travel_time
 
         # 8. Return Path object
         return Path(
@@ -137,15 +144,25 @@ class PathFinder:
         Returns:
             Path object or None if no path exists
         """
-        # Clamp hour to valid range
+        # 1. Defensive Edge Cases
+        if avoid_nodes and (source in avoid_nodes or destination in avoid_nodes):
+            return None
+
+        if source == destination:
+            return Path([source], 0.0, 0.0, optimization_type="distance")
+
+        # 2. Clamp hour to valid range
         hour = max(0, min(23, hour))
         
-        def weight_fn(edge_data):
-            return edge_data[0]  # distance is first element
-        
+        # 3. Algorithm Execution
+        # Extracts distance (index 0) from edge tuple (distance, [hourly_times])
+        weight_fn = lambda edge_data: edge_data[0]
         path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour)
+
+        # 4. Post-processing
         if path:
             path.optimization_type = "distance"
+            
         return path
     
     def find_shortest_time_path(self, source, destination, hour=0, avoid_nodes=None, avoid_edges=None):
@@ -160,15 +177,27 @@ class PathFinder:
             avoid_edges: Set of edge tuples to avoid (optional)
         
         Returns:
-            Path object with minimum travel time
+            Path object or None if no path exists
         """
-        hour = max(0, min(23, hour))  # clamp hour
-        def weight_fn(edge_data):
-            return edge_data[1][hour]  # time_array[hour]
-        
-        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour)
+        # 1. Normalize hour immediately to ensure absolute consistency
+        safe_hour = max(0, min(23, int(hour)))
+
+        # 2. Defensive Edge Cases
+        if avoid_nodes and (source in avoid_nodes or destination in avoid_nodes):
+            return None
+
+        if source == destination:
+            return Path([source], 0.0, 0.0, optimization_type=f"time_hour_{safe_hour}")
+
+        # 3. Algorithm Execution
+        # Extracts travel time at the given hour from edge tuple (distance, [hourly_times])
+        weight_fn = lambda edge_data: edge_data[1][safe_hour]
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour=safe_hour)
+
+        # 4. Post-processing
         if path:
-            path.optimization_type = f"time_hour_{hour}"
+            path.optimization_type = f"time_hour_{safe_hour}"
+            
         return path
     
     def find_paths(self, source, destination, hour=0, avoid_nodes=None, avoid_edges=None):
@@ -185,6 +214,13 @@ class PathFinder:
         Returns:
             Tuple of (distance_path, time_path) - both Path objects (may be None if no path)
         """
-        distance_path = self.find_shortest_distance_path(source, destination, avoid_nodes, avoid_edges)
-        time_path = self.find_shortest_time_path(source, destination, hour, avoid_nodes, avoid_edges)
+        # Find paths separately. The edge cases (source==destination) 
+        # are safely handled inside the respective wrapper methods.
+        distance_path = self.find_shortest_distance_path(
+            source, destination, hour, avoid_nodes, avoid_edges
+        )
+        time_path = self.find_shortest_time_path(
+            source, destination, hour, avoid_nodes, avoid_edges
+        )
+
         return distance_path, time_path
