@@ -39,12 +39,12 @@ from data.graph_generator import GraphGenerator
 from data.data_loader import DataLoader
 from utils.constants import GRID_EDGE_REMOVAL_PROB, GRID_HIGHWAY_PROB
 
-# Test graph sizes
+# Test graph sizes - all must be perfect squares (n = grid_size²)
 BENCHMARK_SIZES = [
-    (100, "Small (unit testing)"),
-    (961, "Medium (integration testing)"),
-    (4900, "Large (performance testing)"),
-    (10000, "Very Large (full evaluation)")
+    (100, "Small (unit testing)"),        # 10×10
+    (961, "Medium (integration testing)"), # 31×31
+    (4900, "Large (performance testing)"), # 70×70
+    (10000, "Very Large (full evaluation)") # 100×100
 ]
 
 DATA_DIR = "data/graphs"

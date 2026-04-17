@@ -3,8 +3,8 @@ Constants and configuration values
 """
 
 # Graph configuration
-DEFAULT_NUM_NODES = 5000          # Number of nodes in generated graph
-DEFAULT_EDGES_PER_NODE = 7        # Average edges per node
+DEFAULT_NUM_NODES = 4900          # Number of nodes in generated graph (70×70 grid)
+DEFAULT_EDGES_PER_NODE = 7        # Average edges per node (backward compat, ignored by new API)
 MAX_DISTANCE = 1000               # Maximum edge distance
 MIN_DISTANCE = 1                  # Minimum edge distance
 
@@ -19,10 +19,10 @@ HOURS_PER_DAY = 24                # Hours to track travel times for
 MIN_TRAVEL_TIME = 1               # Minimum travel time
 MAX_TRAVEL_TIME = 100             # Maximum travel time
 
-# Performance testing
-SMALL_GRAPH_SIZE = 100            # Small test graph
-MEDIUM_GRAPH_SIZE = 1000          # Medium test graph
-LARGE_GRAPH_SIZE = 5000           # Large test graph
+# Performance testing - use perfect square sizes
+SMALL_GRAPH_SIZE = 100            # Small test graph (10×10)
+MEDIUM_GRAPH_SIZE = 961           # Medium test graph (31×31)
+LARGE_GRAPH_SIZE = 4900           # Large test graph (70×70)
 
 # Output formatting
 PATH_SEPARATOR = " -> "           # How to display path nodes

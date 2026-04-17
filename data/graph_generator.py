@@ -9,7 +9,7 @@ The graph is generated on a 2D grid where:
 """
 
 from core.graph import Graph
-from utils.constants import MIN_DISTANCE, MAX_DISTANCE, MIN_TRAVEL_TIME, MAX_TRAVEL_TIME, HOURS_PER_DAY, HIGHWAY_DISTANCE_FACTOR, HIGHWAY_TIME_FACTOR
+from utils.constants import MIN_DISTANCE, MAX_DISTANCE, MIN_TRAVEL_TIME, MAX_TRAVEL_TIME, HOURS_PER_DAY, HIGHWAY_DISTANCE_FACTOR, HIGHWAY_TIME_FACTOR, GRID_EDGE_REMOVAL_PROB, GRID_HIGHWAY_PROB
 import random
 import math
 from collections import deque
@@ -23,26 +23,26 @@ class GraphGenerator:
         Generate a grid-based graph with realistic road network topology.
         
         Args:
-            num_nodes: Number of nodes to create (ideally perfect square: 100, 1000, 10000)
-            edge_removal_prob: Probability to remove each orthogonal edge (default: 0.4)
-            highway_prob: Probability to mark an edge as highway (default: 0.15)
+            num_nodes: Number of nodes to create (must be a perfect square: 100, 961, 4900, 10000)
+            edge_removal_prob: Probability to remove each orthogonal edge (default: GRID_EDGE_REMOVAL_PROB)
+            highway_prob: Probability to mark an edge as highway (default: GRID_HIGHWAY_PROB)
             edges_per_node: Deprecated parameter for backward compatibility (ignored)
         
         Returns:
             Graph object representing a realistic road network
         
         Example:
-            graph = GraphGenerator.generate_graph(10000)  # Uses defaults
+            graph = GraphGenerator.generate_graph(10000)  # Uses defaults from constants
             graph = GraphGenerator.generate_graph(100, edge_removal_prob=0.3, highway_prob=0.2)
         
         Raises:
             ValueError: If num_nodes is not a perfect square
         """
-        # Default values for new parameters
+        # Default values - use constants for centralized configuration
         if edge_removal_prob is None:
-            edge_removal_prob = 0.4
+            edge_removal_prob = GRID_EDGE_REMOVAL_PROB
         if highway_prob is None:
-            highway_prob = 0.15
+            highway_prob = GRID_HIGHWAY_PROB
         
         # Calculate grid size from node count
         grid_size = int(math.sqrt(num_nodes))
@@ -207,10 +207,9 @@ class GraphGenerator:
             Tuple of (distance, [hourly_times_list])
         """
         if is_highway:
-            # Highway: 30-50% shorter distance
-            distance = random.uniform(MIN_DISTANCE, MAX_DISTANCE * 0.7)
-            # Highway: base travel times are 60-80% of normal
-            base_time = random.uniform(MIN_TRAVEL_TIME, MAX_TRAVEL_TIME * 0.8)
+            # Highway: shorter distance and faster travel times (from constants)
+            distance = random.uniform(MIN_DISTANCE, MAX_DISTANCE * HIGHWAY_DISTANCE_FACTOR)
+            base_time = random.uniform(MIN_TRAVEL_TIME, MAX_TRAVEL_TIME * HIGHWAY_TIME_FACTOR)
         else:
             # Regular road: full range
             distance = random.uniform(MIN_DISTANCE, MAX_DISTANCE)

@@ -107,22 +107,23 @@ def test_invalid_hour_values():
     graph.add_node(1)
     graph.add_node(2)
     
-    # Test negative hour
+# Test hour normalization via modulo
+    # Query normalizes hours to 0-23 range automatically in __init__
     query = Query(1, 2, -1)
+    assert query.hour == 23  # -1 % 24 = 23
     valid, error = query.is_valid(graph)
-    assert valid == False
-    assert "between 0 and 23" in error
-    
-    # Test hour > 23
+    assert valid == True  # Valid after normalization
+
+    # Test hour > 23 normalization
     query = Query(1, 2, 24)
+    assert query.hour == 0  # 24 % 24 = 0
     valid, error = query.is_valid(graph)
-    assert valid == False
-    assert "between 0 and 23" in error
-    
+    assert valid == True  # Valid after normalization
+
     query = Query(1, 2, 100)
+    assert query.hour == 4  # 100 % 24 = 4
     valid, error = query.is_valid(graph)
-    assert valid == False
-    assert "between 0 and 23" in error
+    assert valid == True  # Valid after normalization
 
 def test_malformed_avoidance_sets():
     """Test parsing with malformed avoidance sets"""

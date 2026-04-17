@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), '..', 'evaluation')))
 
 from query.test_cases import TestCases
-from evaluation_runner import EvaluationRunner
+from evaluation.evaluation_runner import EvaluationRunner
 
 def test_scenario(scenario_name='small_basic'):
     print(f"Testing scenario: {scenario_name}")

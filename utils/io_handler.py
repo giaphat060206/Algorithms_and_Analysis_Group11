@@ -182,18 +182,18 @@ class IOHandler:
             path_str = PATH_SEPARATOR.join(map(str, path.nodes))
             
             result = []
-            result.append(f"🎯 Optimization: {path.optimization_type.title()}")
-            result.append(f"🛤️  Path: {path_str}")
-            result.append(f"📏 Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
-            result.append(f"⏱️  Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
+            result.append(f"Optimization: {path.optimization_type.title()}")
+            result.append(f"Path: {path_str}")
+            result.append(f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
+            result.append(f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
             
             # Add statistics if available
             if nodes_visited is not None:
-                result.append(f"🔍 Nodes Visited: {nodes_visited}")
+                result.append(f"Nodes Visited: {nodes_visited}")
             if execution_time is not None:
-                result.append(f"⚡ Execution Time: {round(execution_time * 1000, 2)} ms")
+                result.append(f"Execution Time: {round(execution_time * 1000, 2)} ms")
             
             return "\n".join(result)
 
         except Exception as e:
-            return f"❌ [ERROR] Formatting failed: {e}"
+            return f"[ERROR] Formatting failed: {e}"

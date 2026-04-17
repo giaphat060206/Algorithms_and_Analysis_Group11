@@ -33,8 +33,13 @@ def initialize_graph(graph_file=None):
         graph = DataLoader.load_graph(graph_file)
         print(f"Loaded graph with {graph.get_node_count()} nodes and {graph.get_edge_count()} edges.")
     else:
+        # Use perfect-square node count (DEFAULT_NUM_NODES=4900 is 70×70)
         print(f"Generating new graph with {DEFAULT_NUM_NODES} nodes...")
-        graph = GraphGenerator.generate_graph(DEFAULT_NUM_NODES, DEFAULT_EDGES_PER_NODE)
+        # Use keyword args to avoid misinterpretation with new API
+        graph = GraphGenerator.generate_graph(
+            num_nodes=DEFAULT_NUM_NODES,
+            edges_per_node=DEFAULT_EDGES_PER_NODE
+        )
         print(f"Generated graph with {graph.get_node_count()} nodes and {graph.get_edge_count()} edges.")
     
     return graph
@@ -46,32 +51,45 @@ def interactive_mode(query_processor):
     Args:
         query_processor: QueryProcessor instance
     """
+    # Get graph info for validation message
+    graph = query_processor.graph
+    node_count = graph.get_node_count()
+    max_node_id = node_count - 1
+    edge_count = graph.get_edge_count()
+    
     print("\n=== Smart Path Finder - Interactive Mode ===")
-    print("Enter queries in format: source destination | avoid_nodes | avoid_edges")
-    print("Example: 1 5 | 2,3 | (1,2),(3,4)")
-    print("Type 'quit' or 'exit' to end.\n")
+    print("Enter path queries with the following fields (prompted one at a time):")
+    print(f"  1. Source node ID (required) - integer from 0 to {max_node_id}")
+    print(f"  2. Destination node ID (required) - integer from 0 to {max_node_id}")
+    print(f"  3. Hour of day (optional, default=0) - integer from 0 to 23")
+    print(f"  4. Nodes to avoid (optional) - comma-separated integers, e.g., 2,3,5 (max {max_node_id})")
+    print(f"  5. Edges to avoid (optional) - specify edges as (from_node,to_node)")
+    print(f"     Single edge: (5,10) blocks 5→10")
+    print(f"     Multiple edges: (5,10),(20,25),(100,200) blocks 5→10, 20→25, and 100→200")
+    print(f"\nCurrent graph: {node_count} nodes, {edge_count} edges")
+    print("Type 'quit' or 'exit' at any prompt to end.\n")
     
     while True:
         try:
             # Prompt for source and destination
-            src_input = input("Enter source node: ").strip()
+            src_input = input(f"Source node ID (0-{max_node_id}): ").strip()
             if src_input.lower() in ['quit', 'exit']:
                 break
             
-            dest_input = input("Enter destination node: ").strip()
+            dest_input = input(f"Destination node ID (0-{max_node_id}): ").strip()
             if dest_input.lower() in ['quit', 'exit']:
                 break
             
             # Prompt for hour
-            hour_input = input("Enter hour (0-23, default 0): ").strip()
+            hour_input = input("Hour (0-23, default=0): ").strip()
             hour = int(hour_input) if hour_input else 0
             
             # Prompt for avoid nodes
-            avoid_nodes_input = input("Enter nodes to avoid (comma-separated, optional): ").strip()
+            avoid_nodes_input = input(f"Nodes to avoid (comma-separated integers 0-{max_node_id}, or leave blank): ").strip()
             avoid_nodes = [n.strip() for n in avoid_nodes_input.split(',')] if avoid_nodes_input else []
             
             # Prompt for avoid edges
-            avoid_edges_input = input("Enter edges to avoid (format: (u,v),(x,y), optional): ").strip()
+            avoid_edges_input = input(f"Edges to avoid (e.g., (5,10) or (5,10),(20,25),(100,200),... or leave blank): ").strip()
             avoid_edges = []
             if avoid_edges_input:
                 edges_raw = avoid_edges_input.split('),')
@@ -90,16 +108,18 @@ def interactive_mode(query_processor):
             # Display result
             print("\n" + "="*50)
             if not result['valid']:
-                print(f"❌ Error: {result['error']}")
+                print(f"Error: {result['error']}")
             else:
                 if result['distance_path']:
-                    print("📏 Shortest Distance Path:")
+                    print("Shortest Distance Path (minimizes distance):")
                     IOHandler.write_result_to_console(result['distance_path'], show_separator=False)
+                    print()
                 if result['time_path']:
-                    print("⏱️  Shortest Time Path:")
+                    print("Fastest Time Path (minimizes realistic travel time):")
                     IOHandler.write_result_to_console(result['time_path'], show_separator=False)
+                    print()
                 if not result['distance_path'] and not result['time_path']:
-                    print(f"❌ {result['error']}")
+                    print(f"No path found: {result['error']}")
             print("="*50 + "\n")
             
         except KeyboardInterrupt:
@@ -145,18 +165,20 @@ def batch_mode(query_processor):
     print("="*80)
     
     for i, result in enumerate(results, 1):
-        print(f"🔍 Query {i}:")
+        print(f"Query {i}:")
         if not result['valid']:
-            print(f"  ❌ Error: {result['error']}")
+            print(f"  Error: {result['error']}")
         else:
             if result['distance_path']:
-                print("  📏 Shortest Distance Path:")
+                print("  Shortest Distance Path (minimizes distance):")
                 print("  " + IOHandler.format_result(result['distance_path']).replace('\n', '\n  ').rstrip())
+                print()
             if result['time_path']:
-                print("  ⏱️  Shortest Time Path:")
+                print("  Fastest Time Path (minimizes realistic travel time):")
                 print("  " + IOHandler.format_result(result['time_path']).replace('\n', '\n  ').rstrip())
+                print()
             if not result['distance_path'] and not result['time_path']:
-                print(f"  ❌ {result['error']}")
+                print(f"  No path found: {result['error']}")
         print("-"*60)
     
     print("="*80)

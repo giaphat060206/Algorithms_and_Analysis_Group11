@@ -23,7 +23,7 @@ class PathFinder:
         """
         self.graph = graph
     
-    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None, hour=0):
+    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None, hour=0, use_fixed_hour=False):
         if avoid_nodes is None: 
             avoid_nodes = set()
 
@@ -94,7 +94,7 @@ class PathFinder:
         total_dist = 0
         total_time = 0
         current_hour = hour  # Use the passed hour parameter as starting point
-        fixed_hour = None  # Only set when time-optimized searches need fixed hour
+        fixed_hour = hour if use_fixed_hour else None  # Set for time-optimized searches
         
         for i in range(len(path_sequence) - 1):
             u = path_sequence[i]
@@ -167,12 +167,15 @@ class PathFinder:
     
     def find_shortest_time_path(self, source, destination, hour=0, avoid_nodes=None, avoid_edges=None):
         """
-        Find shortest path by minimizing travel time at a given hour.
+        Find shortest path by minimizing travel time using accumulated hours.
+        
+        Optimizes for the fastest realistic route, starting from the given hour.
+        As travel progresses, traffic conditions change with the time of day.
         
         Args:
             source: Source node ID
             destination: Destination node ID
-            hour: Hour of day (0-23) for travel time lookup
+            hour: Hour of day (0-23) when journey starts
             avoid_nodes: Set of node IDs to avoid (optional)
             avoid_edges: Set of edge tuples to avoid (optional)
         
@@ -187,16 +190,18 @@ class PathFinder:
             return None
 
         if source == destination:
-            return Path([source], 0.0, 0.0, optimization_type=f"time_hour_{safe_hour}")
+            return Path([source], 0.0, 0.0, optimization_type="time")
 
         # 3. Algorithm Execution
-        # Extracts travel time at the given hour from edge tuple (distance, [hourly_times])
+        # Use starting hour for initial weight estimation, but calculate accumulated time realistically
+        # This optimizes for the fastest route considering traffic changes as time progresses
         weight_fn = lambda edge_data: edge_data[1][safe_hour]
-        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour=safe_hour)
+        # use_fixed_hour=False: Enables accumulated hour calculation for realistic time estimates
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour=safe_hour, use_fixed_hour=False)
 
         # 4. Post-processing
         if path:
-            path.optimization_type = f"time_hour_{safe_hour}"
+            path.optimization_type = "time"
             
         return path
     

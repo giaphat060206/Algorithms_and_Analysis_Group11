@@ -28,14 +28,21 @@ class PerformanceTester:
         across different scenarios and query types.
         
         Args:
-            pathfinder: PathFinder object with find_path method
+            pathfinder: PathFinder object with find_paths method
             query: Query object containing source, destination, constraints
         
         Returns:
             Time in milliseconds (float)
         """
         start_time = time.time()
-        path = pathfinder.find_path(query)
+        # Call find_paths which returns (distance_path, time_path) tuple
+        distance_path, time_path = pathfinder.find_paths(
+            source=query.source,
+            destination=query.destination,
+            hour=query.hour,
+            avoid_nodes=query.avoid_nodes,
+            avoid_edges=query.avoid_edges
+        )
         end_time = time.time()
         execution_time_ms = (end_time - start_time) * 1000  # Convert to milliseconds
         return execution_time_ms

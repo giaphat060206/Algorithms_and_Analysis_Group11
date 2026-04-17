@@ -8,10 +8,35 @@ from typing import List, Dict, Any, Optional
 import sys
 import os
 import importlib.util
+import json
+import traceback
 
-# Add performance_tester to path
-sys.path.insert(0, os.path.dirname(__file__))
+# Add parent directory to path so we can import project modules
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+
 from performance_tester import PerformanceTester
+from query.test_cases import TestCases
+
+
+class SimpleTestScenarios:
+    """Simple wrapper around TestCases to provide scenario generation methods."""
+    
+    def __init__(self, test_cases):
+        """Initialize with TestCases instance."""
+        self.test_cases = test_cases
+    
+    def get_complexity_analysis_scenarios(self):
+        """Get scenarios for complexity analysis."""
+        return self.test_cases.get_all_scenarios()
+    
+    def generate_comprehensive_test_scenarios(self):
+        """Generate comprehensive test scenarios."""
+        return self.test_cases.get_all_scenarios()
+    
+    def get_scalability_test_scenarios(self):
+        """Get scenarios for scalability testing."""
+        return self.test_cases.get_large_graph_tests()
+
 
 class EvaluationRunner:
     """
@@ -26,19 +51,9 @@ class EvaluationRunner:
 
     def __init__(self):
         """Initialize evaluation runner"""
-        # Lazy import TestCases and TestScenarios to avoid circular imports
-        test_cases_path = os.path.join(os.path.dirname(__file__), "test_cases.py")
-        spec = importlib.util.spec_from_file_location("local_test_cases", test_cases_path)
-        if spec is None or spec.loader is None:
-            raise ImportError(f"Unable to load module spec for test_cases from {test_cases_path}")
-        local_test_cases = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(local_test_cases)
-        
-        from query.test_cases import TestCases
-        TestScenarios = local_test_cases.TestScenarios
-        
         self.test_cases = TestCases()
-        self.test_scenarios = TestScenarios()
+        # Create a simple TestScenarios wrapper using TestCases methods
+        self.test_scenarios = SimpleTestScenarios(self.test_cases)
         # Cache comprehensive scenarios for efficiency
         self._comprehensive_scenarios_cache = None
         self._scalability_scenarios_cache = None
@@ -453,8 +468,11 @@ class EvaluationRunner:
         num_nodes = scenario.get('num_nodes', scenario.get('graph_size', 100))
         edges_per_node = scenario.get('edges_per_node', 5)
         
-        # Generate graph
-        graph = graph_generator.generate_graph(num_nodes, edges_per_node)
+        # Generate graph with keyword arguments (GraphGenerator API uses edge_removal_prob/highway_prob)
+        graph = graph_generator.generate_graph(
+            num_nodes=num_nodes,
+            edges_per_node=edges_per_node
+        )
 
         # Create pathfinder
         pathfinder = pathfinder_class(graph)
@@ -889,7 +907,7 @@ def save_evaluation_results(results: Dict[str, Any], report: str):
     import json
 
     # Save detailed results as JSON
-    with open('evaluation_results.json', 'w') as f:
+    with open('evaluation_results.json', 'w', encoding='utf-8') as f:
         # Convert sets to lists for JSON serialization
         def convert_sets(obj):
             if isinstance(obj, set):
@@ -905,7 +923,7 @@ def save_evaluation_results(results: Dict[str, Any], report: str):
         json.dump(json_results, f, indent=2)
 
     # Save report as text
-    with open('evaluation_report.txt', 'w') as f:
+    with open('evaluation_report.txt', 'w', encoding='utf-8') as f:
         f.write(report)
 
 

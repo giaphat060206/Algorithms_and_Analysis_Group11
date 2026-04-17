@@ -1,11 +1,17 @@
 """
 Unit tests for pathfinding algorithms
 """
+import sys
+import os
 import unittest
+
+# Add parent directory to path
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+
 from utils.helpers import MinHeap
 from core.graph import Graph
-from core import Path
-from algorithms import PathFinder
+from core.path import Path
+from algorithms.pathfinder import PathFinder
 
 
 def _build_simple_graph():
@@ -143,7 +149,7 @@ class TestPathFinder(unittest.TestCase):
         self.assertIsNotNone(path)
         # 1→3→2 (time=6) should beat 1→2 (time=30) at hour 8
         self.assertEqual(path.nodes, [1, 3, 2])
-        self.assertIn("time_hour_8", path.optimization_type)
+        self.assertEqual(path.optimization_type, "time")
 
     def test_time_dijkstra_night_hour(self):
         """At night (h=3), the direct 1→2 is fastest."""
@@ -153,7 +159,7 @@ class TestPathFinder(unittest.TestCase):
         self.assertIsNotNone(path)
         # 1→2 (time=1) should beat 1→3→2 (time=6) at hour 3
         self.assertEqual(path.nodes, [1, 2])
-        self.assertIn("time_hour_3", path.optimization_type)
+        self.assertEqual(path.optimization_type, "time")
 
     def test_time_hour_clamping(self):
         """Hours outside 0-23 are clamped safely."""
@@ -163,10 +169,10 @@ class TestPathFinder(unittest.TestCase):
         path_low = pf.find_shortest_time_path(1, 2, hour=-5)
 
         self.assertIsNotNone(path_high)
-        self.assertIn("time_hour_23", path_high.optimization_type)
+        self.assertEqual(path_high.optimization_type, "time")
 
         self.assertIsNotNone(path_low)
-        self.assertIn("time_hour_0", path_low.optimization_type)
+        self.assertEqual(path_low.optimization_type, "time")
 
     # ── No path exists ───────────────────────────────────────────
 
@@ -217,7 +223,7 @@ class TestPathFinder(unittest.TestCase):
         self.assertEqual(time_path.nodes, [1])
         self.assertEqual(time_path.total_distance, 0.0)
         self.assertEqual(time_path.total_travel_time, 0.0)
-        self.assertIn("time_hour_12", time_path.optimization_type)
+        self.assertEqual(time_path.optimization_type, "time")
 
     # ── Distance vs. time divergence ─────────────────────────────
 
@@ -238,7 +244,7 @@ class TestPathFinder(unittest.TestCase):
         # Time-optimal: 1→3→2
         self.assertEqual(time_path.nodes, [1, 3, 2])
         self.assertEqual(time_path.total_travel_time, 2.0)
-        self.assertIn("time_hour_0", time_path.optimization_type)
+        self.assertEqual(time_path.optimization_type, "time")
 
     # ── find_paths tuple return ──────────────────────────────────
 
