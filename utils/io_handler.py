@@ -67,7 +67,7 @@ class IOHandler:
                 for line_num, line in enumerate(file, start=1):
                     line = line.strip()
 
-                    if not line or line.startswith("#") or re.match(r'^\d+\.', line):
+                    if not line or line.startswith("#") or re.match(r'^\w+:\s', line) or re.match(r'^\d+\.\s', line):
                         continue
 
                     try:
@@ -137,7 +137,7 @@ class IOHandler:
         if show_separator:
             print("=" * 60)
         
-        if query_num:
+        if query_num is not None:
             print(f"Query {query_num} Results:")
         
         formatted = IOHandler.format_result(path)
@@ -176,7 +176,7 @@ class IOHandler:
             Formatted string
         """
         if not path:
-            return "❌ No path found between the specified nodes with given constraints.\n"
+            return NO_PATH_MESSAGE
 
         try:
             path_str = PATH_SEPARATOR.join(map(str, path.nodes))
@@ -193,7 +193,7 @@ class IOHandler:
             if execution_time is not None:
                 result.append(f"⚡ Execution Time: {round(execution_time * 1000, 2)} ms")
             
-            return "\n".join(result) + "\n"
+            return "\n".join(result)
 
         except Exception as e:
-            return f"❌ [ERROR] Formatting failed: {e}\n"
+            return f"❌ [ERROR] Formatting failed: {e}"

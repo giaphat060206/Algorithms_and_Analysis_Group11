@@ -94,7 +94,7 @@ class PathFinder:
         # 7. Calculate total distance and total travel time independently
         total_dist = 0
         total_time = 0
-        current_hour = 0 # Or get from parameter if you pass start_hour
+        current_hour = hour  # Use the passed hour parameter as starting point
         
         for i in range(len(path_sequence) - 1):
             u = path_sequence[i]
@@ -123,23 +123,27 @@ class PathFinder:
             total_travel_time=total_time
         )
     
-    def find_shortest_distance_path(self, source, destination, avoid_nodes=None, avoid_edges=None):
+    def find_shortest_distance_path(self, source, destination, hour=0, avoid_nodes=None, avoid_edges=None):
         """
         Find shortest path by minimizing distance.
         
         Args:
             source: Source node ID
             destination: Destination node ID
+            hour: Hour of day (0-23) for travel time calculation (optional)
             avoid_nodes: Set of node IDs to avoid (optional)
             avoid_edges: Set of edge tuples to avoid (optional)
         
         Returns:
-            Path object with minimum distance
+            Path object or None if no path exists
         """
+        # Clamp hour to valid range
+        hour = max(0, min(23, hour))
+        
         def weight_fn(edge_data):
             return edge_data[0]  # distance is first element
         
-        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges)
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour)
         if path:
             path.optimization_type = "distance"
         return path

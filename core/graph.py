@@ -110,5 +110,5 @@ class Graph:
             return None
         for neighbor, distance, times in self.adjacency_list[from_node]:
             if neighbor == to_node:
-                return (distance, times)
+                return (distance, times.copy())
         return None

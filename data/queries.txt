@@ -1,5 +1,5 @@
-Format:
-source destination | avoid_nodes | avoid_edges
+# Format:
+# source destination | avoid_nodes | avoid_edges
 
 1. Basic query (no constraints)
 1 2 | |
