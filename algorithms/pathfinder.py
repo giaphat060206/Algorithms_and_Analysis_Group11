@@ -23,7 +23,7 @@ class PathFinder:
         """
         self.graph = graph
     
-    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None):
+    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None, start_hour=None):
         if avoid_nodes is None: 
             avoid_nodes = set()
 
@@ -93,7 +93,8 @@ class PathFinder:
         # 7. Calculate total distance and total travel time independently
         total_dist = 0
         total_time = 0
-        current_hour = 0 # Or get from parameter if you pass start_hour
+        current_hour = 0
+        fixed_hour = int(start_hour) % 24 if start_hour is not None else None
         
         for i in range(len(path_sequence) - 1):
             u = path_sequence[i]
@@ -106,14 +107,21 @@ class PathFinder:
             dist = edge_data[0]
             time_array = edge_data[1]
             
-            # Get travel time at current hour
-            travel_time = time_array[int(current_hour) % 24]
+            # Match the travel-time calculation to the optimization model.
+            # For time-optimized searches, use the same fixed requested hour
+            # for every leg. Otherwise preserve the existing accumulated-hour behavior.
+            if fixed_hour is not None:
+                travel_time = time_array[fixed_hour]
+            else:
+                travel_time = time_array[int(current_hour) % 24]
             
             total_dist += dist
             total_time += travel_time
             
             # Update current hour for next leg (accumulate travel time)
-            current_hour += travel_time
+            # Only accumulate when using the accumulated-hour model
+            if fixed_hour is None:
+                current_hour += travel_time
 
         # 8. Return Path object
         return Path(
@@ -138,7 +146,7 @@ class PathFinder:
         # weight_fn extracts time (index 1) at hour from edge data (distance, time_array)
         weight_fn = lambda edge_data: edge_data[1][h]
         
-        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges)
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, start_hour=h)
         if path:
             path.optimization_type = f"time_hour_{h}"
         return path

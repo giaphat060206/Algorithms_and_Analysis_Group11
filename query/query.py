@@ -47,15 +47,21 @@ class Query:
             graph: Graph object to validate against
         
         Returns:
-            True if valid, False otherwise
+            A tuple ``(is_valid, error_message)`` where ``is_valid`` is ``True``
+            when the query passes validation and ``error_message`` is an empty
+            string. On failure, returns ``(False, <description of the problem>)``.
         
-        TODO: Check that:
-              - source node exists in graph
-              - destination node exists in graph
-              - source ≠ destination
-              - hour is in range 0-23
-              - all avoid_nodes exist in graph
-              - all avoid_edges have valid endpoints
+        Note:
+            ``hour`` is normalized to the 0-23 range in ``__init__``, so this
+            method does not perform a separate hour-range validation.
+        
+        Checks:
+            - source node exists in graph
+            - destination node exists in graph
+            - source ≠ destination
+            - source/destination do not conflict with avoid_nodes
+            - all avoid_nodes exist in graph
+            - all avoid_edges have valid endpoints
         """
         all_nodes = graph.get_all_nodes()
 
@@ -96,7 +102,7 @@ class Query:
     
     def __str__(self):
         """Human-readable format."""
-        avoid_n = f", avoiding: {list(self.avoid_nodes)}" if self.avoid_nodes else ""
-        avoid_e = f", avoiding edges: {list(self.avoid_edges)}" if self.avoid_edges else ""
+        avoid_n = f", avoiding nodes: {sorted(self.avoid_nodes)}" if self.avoid_nodes else ""
+        avoid_e = f", avoiding edges: {sorted(self.avoid_edges)}" if self.avoid_edges else ""
         return f"Query: {self.source} → {self.destination} at hour {self.hour}{avoid_n}{avoid_e}"
  
