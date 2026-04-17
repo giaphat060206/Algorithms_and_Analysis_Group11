@@ -3,9 +3,12 @@ Generate benchmark graphs of various sizes for testing and evaluation.
 
 This script generates 4 test graphs:
 - graphs/graph_100.txt: 100 nodes (10×10 grid)
-- graphs/graph_1000.txt: 1,000 nodes (~31×31 grid)
-- graphs/graph_5000.txt: 5,000 nodes (~70×70 grid)
+- graphs/graph_961.txt: 961 nodes (31×31 grid)
+- graphs/graph_4900.txt: 4,900 nodes (70×70 grid)
 - graphs/graph_10000.txt: 10,000 nodes (100×100 grid)
+
+Note: Grid-based generation uses perfect square node counts (n = grid_size²).
+For non-perfect squares, actual node count = floor(sqrt(n))²
 
 Each graph uses:
 - Grid-based topology (realistic road networks)
@@ -20,8 +23,8 @@ Usage:
 
 Output:
     data/graphs/graph_100.txt (small test)
-    data/graphs/graph_1000.txt (integration test)
-    data/graphs/graph_5000.txt (performance test)
+    data/graphs/graph_961.txt (integration test)
+    data/graphs/graph_4900.txt (performance test)
     data/graphs/graph_10000.txt (full scale evaluation)
 """
 
@@ -39,8 +42,8 @@ from utils.constants import GRID_EDGE_REMOVAL_PROB, GRID_HIGHWAY_PROB
 # Test graph sizes
 BENCHMARK_SIZES = [
     (100, "Small (unit testing)"),
-    (1000, "Medium (integration testing)"),
-    (5000, "Large (performance testing)"),
+    (961, "Medium (integration testing)"),
+    (4900, "Large (performance testing)"),
     (10000, "Very Large (full evaluation)")
 ]
 
@@ -133,7 +136,7 @@ def generate_and_save_benchmark(num_nodes, description):
         print(f"    Nodes:           {stats['num_nodes']:,}")
         print(f"    Edges:           {stats['num_edges']:,}")
         print(f"    Edges/Node:      {stats['edges_per_node']:.2f}")
-        print(f"    Connected:       {'Yes' if is_connected else 'No'} ✓" if is_connected else "No ✗")
+        print(f"    Connected:       {'Yes ✓' if is_connected else 'No ✗'}")
         print(f"    Generation:      {stats['generation_time']:.2f}s")
         print(f"    File Size:       {stats['file_size_human']}")
         

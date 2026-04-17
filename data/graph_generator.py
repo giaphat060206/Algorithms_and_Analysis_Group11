@@ -9,15 +9,16 @@ The graph is generated on a 2D grid where:
 """
 
 from core.graph import Graph
-from utils.constants import MIN_DISTANCE, MAX_DISTANCE, MIN_TRAVEL_TIME, MAX_TRAVEL_TIME, HOURS_PER_DAY
+from utils.constants import MIN_DISTANCE, MAX_DISTANCE, MIN_TRAVEL_TIME, MAX_TRAVEL_TIME, HOURS_PER_DAY, HIGHWAY_DISTANCE_FACTOR, HIGHWAY_TIME_FACTOR
 import random
 import math
+from collections import deque
 
 class GraphGenerator:
     """Generate grid-based graphs representing realistic road networks."""
     
     @staticmethod
-    def generate_graph(num_nodes, edge_removal_prob=0.4, highway_prob=0.15):
+    def generate_graph(num_nodes, edge_removal_prob=None, highway_prob=None, edges_per_node=None):
         """
         Generate a grid-based graph with realistic road network topology.
         
@@ -25,6 +26,7 @@ class GraphGenerator:
             num_nodes: Number of nodes to create (ideally perfect square: 100, 1000, 10000)
             edge_removal_prob: Probability to remove each orthogonal edge (default: 0.4)
             highway_prob: Probability to mark an edge as highway (default: 0.15)
+            edges_per_node: Deprecated parameter for backward compatibility (ignored)
         
         Returns:
             Graph object representing a realistic road network
@@ -32,10 +34,26 @@ class GraphGenerator:
         Example:
             graph = GraphGenerator.generate_graph(10000)  # Uses defaults
             graph = GraphGenerator.generate_graph(100, edge_removal_prob=0.3, highway_prob=0.2)
+        
+        Raises:
+            ValueError: If num_nodes is not a perfect square
         """
+        # Default values for new parameters
+        if edge_removal_prob is None:
+            edge_removal_prob = 0.4
+        if highway_prob is None:
+            highway_prob = 0.15
+        
         # Calculate grid size from node count
         grid_size = int(math.sqrt(num_nodes))
         actual_num_nodes = grid_size * grid_size
+        
+        # Validate that num_nodes is a perfect square
+        if actual_num_nodes != num_nodes:
+            raise ValueError(
+                f"num_nodes must be a perfect square. Requested {num_nodes}, "
+                f"but {actual_num_nodes} ({grid_size}×{grid_size}) is the closest perfect square."
+            )
         
         graph = Graph()
         
@@ -139,12 +157,12 @@ class GraphGenerator:
             if start_node not in visited:
                 # BFS to find component
                 component = set()
-                queue = [start_node]
+                queue = deque([start_node])
                 visited.add(start_node)
                 component.add(start_node)
                 
                 while queue:
-                    node_id = queue.pop(0)
+                    node_id = queue.popleft()
                     neighbors = graph.get_neighbors(node_id)
                     for neighbor_id, _, _ in neighbors:
                         if neighbor_id not in visited:
@@ -255,11 +273,11 @@ class GraphGenerator:
         
         # BFS from node 0
         visited = set()
-        queue = [0]
+        queue = deque([0])
         visited.add(0)
         
         while queue:
-            node_id = queue.pop(0)
+            node_id = queue.popleft()
             neighbors = graph.get_neighbors(node_id)
             
             for neighbor_id, _, _ in neighbors:
@@ -320,7 +338,7 @@ class GraphGenerator:
         histogram = {}
         total_edges = 0
         
-        for node_id in range(graph.get_node_count()):
+        for node_id in graph.get_all_nodes():
             neighbors = graph.get_neighbors(node_id)
             degree = len(neighbors)
             degree_list.append(degree)

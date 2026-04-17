@@ -11,8 +11,8 @@ MIN_DISTANCE = 1                  # Minimum edge distance
 # Grid-based graph generation parameters
 GRID_EDGE_REMOVAL_PROB = 0.4      # Probability to remove orthogonal edge (40% default)
 GRID_HIGHWAY_PROB = 0.15          # Probability to mark edge as highway (15% default)
-HIGHWAY_DISTANCE_FACTOR = 0.7     # Highway distances are 30-50% shorter (0.7 of max)
-HIGHWAY_TIME_FACTOR = 0.8         # Highway travel times are 20% faster base
+HIGHWAY_DISTANCE_FACTOR = 0.7     # Highway distances are 30% shorter (0.7x base distance)
+HIGHWAY_TIME_FACTOR = 0.8         # Highway travel times are 20% shorter (0.8x base time)
 
 # Time configuration
 HOURS_PER_DAY = 24                # Hours to track travel times for
