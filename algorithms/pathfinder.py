@@ -54,7 +54,7 @@ class PathFinder:
                 break
                 
             # loop through neighbors to update distances 
-            for neighbor, edge_data in self.graph.get_neighbors(current_node):
+            for neighbor, distance, times in self.graph.get_neighbors(current_node):
                 # Skip if the neighbor is in the avoid_nodes set
                 if neighbor in avoid_nodes:
                     continue
@@ -62,8 +62,8 @@ class PathFinder:
                 if (current_node, neighbor) in avoid_edges or (neighbor, current_node) in avoid_edges:
                     continue
                     
-                # calculate edge weight based on the weight_fn passed in
-                # edge_data can contain both distance and time_array
+                # construct edge_data tuple for weight function
+                edge_data = (distance, times)
                 weight = weight_fn(edge_data)
                 
                 # calculate the total cost from source to neighbor through current_node
@@ -93,7 +93,8 @@ class PathFinder:
         # 7. Calculate total distance and total travel time independently
         total_dist = 0
         total_time = 0
-        current_hour = 0 # Or get from parameter if you pass start_hour
+        current_hour = 0
+        fixed_hour = int(start_hour) % 24 if start_hour is not None else None
         
         for i in range(len(path_sequence) - 1):
             u = path_sequence[i]
@@ -106,14 +107,21 @@ class PathFinder:
             dist = edge_data[0]
             time_array = edge_data[1]
             
-            # Get travel time at current hour
-            travel_time = time_array[int(current_hour) % 24]
+            # Match the travel-time calculation to the optimization model.
+            # For time-optimized searches, use the same fixed requested hour
+            # for every leg. Otherwise preserve the existing accumulated-hour behavior.
+            if fixed_hour is not None:
+                travel_time = time_array[fixed_hour]
+            else:
+                travel_time = time_array[int(current_hour) % 24]
             
             total_dist += dist
             total_time += travel_time
             
             # Update current hour for next leg (accumulate travel time)
-            current_hour += travel_time
+            # Only accumulate when using the accumulated-hour model
+            if fixed_hour is None:
+                current_hour += travel_time
 
         # 8. Return Path object
         return Path(
@@ -143,8 +151,8 @@ class PathFinder:
             return Path([source], 0.0, 0.0, optimization_type="distance")
 
         # 2. Algorithm Execution
-        # Extracts distance (index 1) from edge tuple (neighbor_id, distance, [hourly_times])
-        weight_fn = lambda edge_data: edge_data[1]
+        # Extracts distance (index 0) from edge tuple (distance, [hourly_times])
+        weight_fn = lambda edge_data: edge_data[0]
         path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges)
 
         # 3. Post-processing
@@ -178,9 +186,9 @@ class PathFinder:
             return Path([source], 0.0, 0.0, optimization_type=f"time_hour_{safe_hour}")
 
         # 3. Algorithm Execution
-        # Extracts travel time at the given hour (index 2[hour])
-        weight_fn = lambda edge_data: edge_data[2][safe_hour]
-        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges)
+        # Extracts travel time at the given hour from edge tuple (distance, [hourly_times])
+        weight_fn = lambda edge_data: edge_data[1][safe_hour]
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, start_hour=safe_hour)
 
         # 4. Post-processing
         if path:

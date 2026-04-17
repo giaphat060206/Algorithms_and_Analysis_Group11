@@ -2,8 +2,6 @@
 Unit tests for pathfinding algorithms
 """
 import unittest
-import sys
-import os
 from utils.helpers import MinHeap
 from core.graph import Graph
 from core import Path
