@@ -1,6 +1,7 @@
 """
 Input/Output handling utilities
 """
+import re
 from utils.constants import (
     QUERY_FILE,
     RESULT_FILE,
@@ -66,7 +67,7 @@ class IOHandler:
                 for line_num, line in enumerate(file, start=1):
                     line = line.strip()
 
-                    if not line or line.startswith("#"):
+                    if not line or line.startswith("#") or re.match(r'^\w+:\s', line) or re.match(r'^\d+\.\s', line):
                         continue
 
                     try:
@@ -124,14 +125,27 @@ class IOHandler:
         }
 
     @staticmethod
-    def write_result_to_console(path):
+    def write_result_to_console(path, query_num=None, show_separator=True):
         """
-        Write path result to console.
+        Write path result to console with enhanced formatting.
         
         Args:
             path: Path object to display
+            query_num: Query number for batch mode (optional)
+            show_separator: Whether to show visual separators
         """
-        print(IOHandler.format_result(path))
+        if show_separator:
+            print("=" * 60)
+        
+        if query_num is not None:
+            print(f"Query {query_num} Results:")
+        
+        formatted = IOHandler.format_result(path)
+        print(formatted)
+        
+        if show_separator:
+            print("=" * 60)
+            print()
     
     @staticmethod
     def write_result_to_file(path, filepath=RESULT_FILE):
@@ -149,28 +163,37 @@ class IOHandler:
             print(f"{ERROR_FILE_WRITE}: {e}")
     
     @staticmethod
-    def format_result(path):
+    def format_result(path, nodes_visited=None, execution_time=None):
         """
-        Format a path result into readable string.
+        Format a path result into readable string with enhanced formatting.
         
         Args:
             path: Path object
+            nodes_visited: Number of nodes visited during search (optional)
+            execution_time: Time taken for computation in seconds (optional)
         
         Returns:
             Formatted string
         """
         if not path:
-            return NO_PATH_MESSAGE + "\n"
+            return NO_PATH_MESSAGE
 
         try:
             path_str = PATH_SEPARATOR.join(map(str, path.nodes))
-
-            return (
-                f"Optimization: {path.optimization_type}\n"
-                f"Path: {path_str}\n"
-                f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)}\n"
-                f"Total Time: {round(path.total_travel_time, PRECISION_DECIMAL)}\n"
-            )
+            
+            result = []
+            result.append(f"🎯 Optimization: {path.optimization_type.title()}")
+            result.append(f"🛤️  Path: {path_str}")
+            result.append(f"📏 Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
+            result.append(f"⏱️  Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
+            
+            # Add statistics if available
+            if nodes_visited is not None:
+                result.append(f"🔍 Nodes Visited: {nodes_visited}")
+            if execution_time is not None:
+                result.append(f"⚡ Execution Time: {round(execution_time * 1000, 2)} ms")
+            
+            return "\n".join(result)
 
         except Exception as e:
-            return f"[ERROR] Formatting failed: {e}\n"
+            return f"❌ [ERROR] Formatting failed: {e}"
