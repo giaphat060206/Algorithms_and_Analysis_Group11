@@ -26,21 +26,22 @@ def parse_csv_stats(csv_path):
 def extract_metadata(filename):
     # Example: avoid_nodes_3_1000_rush_hour_8_short_paths.csv
     base = os.path.splitext(os.path.basename(filename))[0]
-    parts = base.split('_')
     meta = {"name": base}
-    # Heuristics for graph size, constraint, hour
-    for p in parts:
-        if p.isdigit():
-            if int(p) in [100, 1000, 5000, 10000]:
-                meta["graph_size"] = int(p)
-            elif 0 <= int(p) <= 23:
-                meta["hour"] = int(p)
-        if p == "rush" or p == "rushhour" or p == "rushhour":
-            meta["period"] = "rush_hour"
-        if p == "avoid" or p == "constrained" or p == "combined":
-            meta["constraint"] = True
-    if "constraint" not in meta:
-        meta["constraint"] = "avoid" in base or "constrained" in base or "combined" in base
+    # Detect graph size
+    for size in [100, 1000, 5000, 10000]:
+        if str(size) in base:
+            meta["graph_size"] = size
+            break
+    # Detect constraints
+    if base.startswith("constraints_"):
+        meta["constraint"] = True
+    else:
+        meta["constraint"] = False
+    # Detect hour period
+    if base.startswith("hourly_"):
+        meta["period"] = "rush_hour"
+    else:
+        meta["period"] = "non_rush"
     return meta
 
 def analyze():
@@ -62,7 +63,7 @@ def analyze():
         avg = statistics.mean(by_size[size])
         complexity_lines.append(f"  Graph size {size}: {avg:.2f} ms")
     # --- Constraint overhead ---
-    with_c = [s["avg"] for s in all_stats if s.get("constraint")] 
+    with_c = [s["avg"] for s in all_stats if s.get("constraint")]
     no_c = [s["avg"] for s in all_stats if not s.get("constraint")]
     constraint_lines = ["Constraint Overhead:"]
     if with_c and no_c:
@@ -73,7 +74,7 @@ def analyze():
         constraint_lines.append("  Not enough data for comparison.")
     # --- Hour impact ---
     rush = [s["avg"] for s in all_stats if s.get("period") == "rush_hour"]
-    nonrush = [s["avg"] for s in all_stats if s.get("period") != "rush_hour"]
+    nonrush = [s["avg"] for s in all_stats if s.get("period") == "non_rush"]
     hour_lines = ["Hour Impact:"]
     if rush and nonrush:
         hour_lines.append(f"  Rush hour: {statistics.mean(rush):.2f} ms")
