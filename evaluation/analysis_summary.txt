@@ -1,0 +1,9 @@
+Empirical Time Complexity (avg ms/query):
+  Graph size 5000: 51.15 ms
+  Graph size 10000: 96.71 ms
+
+Constraint Overhead:
+  Not enough data for comparison.
+
+Hour Impact:
+  Not enough data for comparison.
