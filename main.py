@@ -71,36 +71,19 @@ def interactive_mode(query_processor):
     
     while True:
         try:
-            # Prompt for source and destination
-            src_input = input(f"Source node ID (0-{max_node_id}): ").strip()
-            if src_input.lower() in ['quit', 'exit']:
+            # Read query interactively via IOHandler
+            query_dict = IOHandler.read_interactive_query(max_node_id)
+            if query_dict is None:
                 break
-            
-            dest_input = input(f"Destination node ID (0-{max_node_id}): ").strip()
-            if dest_input.lower() in ['quit', 'exit']:
-                break
-            
-            # Prompt for hour
-            hour_input = input("Hour (0-23, default=0): ").strip()
-            hour = int(hour_input) if hour_input else 0
-            
-            # Prompt for avoid nodes
-            avoid_nodes_input = input(f"Nodes to avoid (comma-separated integers 0-{max_node_id}, or leave blank): ").strip()
-            avoid_nodes = [n.strip() for n in avoid_nodes_input.split(',')] if avoid_nodes_input else []
-            
-            # Prompt for avoid edges
-            avoid_edges_input = input(f"Edges to avoid (e.g., (5,10) or (5,10),(20,25),(100,200),... or leave blank): ").strip()
-            avoid_edges = []
-            if avoid_edges_input:
-                edges_raw = avoid_edges_input.split('),')
-                for edge in edges_raw:
-                    edge = edge.replace('(', '').replace(')', '').strip()
-                    if edge:
-                        u, v = edge.split(',')
-                        avoid_edges.append((u.strip(), v.strip()))
-            
+                
             # Create query
-            query = Query(src_input, dest_input, hour, avoid_nodes, avoid_edges)
+            query = Query(
+                query_dict['source'], 
+                query_dict['destination'], 
+                query_dict['hour'], 
+                query_dict['avoid_nodes'], 
+                query_dict['avoid_edges']
+            )
             
             # Process query
             result = query_processor.process_query(query)

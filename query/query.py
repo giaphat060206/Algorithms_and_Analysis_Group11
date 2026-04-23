@@ -32,8 +32,11 @@ class Query:
         # cast all parameters to the correct type
         self.source = int(source)
         self.destination = int(destination)
-        # Normalize hour to 0-23 range using modulo
-        self.hour = int(hour) % 24
+        # Strictly validate hour range
+        h = int(hour)
+        if h < 0 or h > 23:
+            raise ValueError(f"Hour must be between 0 and 23. Got {h}")
+        self.hour = h
         
         # Use sets for O(1) membership lookup performance
         self.avoid_nodes = {int(n) for n in avoid_nodes} if avoid_nodes else set()
@@ -52,7 +55,7 @@ class Query:
             string. On failure, returns ``(False, <description of the problem>)``.
         
         Note:
-            ``hour`` is normalized to the 0-23 range in ``__init__``, so this
+            ``hour`` is strictly validated to the 0-23 range in ``__init__``, so this
             method does not perform a separate hour-range validation.
         
         Checks:
