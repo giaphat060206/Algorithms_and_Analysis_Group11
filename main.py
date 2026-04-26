@@ -106,21 +106,81 @@ def interactive_mode(query_processor):
             result = query_processor.process_query(query)
             
             # Display result
-            print("\n" + "="*50)
+            print("\n" + "="*80)
             if not result['valid']:
                 print(f"Error: {result['error']}")
             else:
+                has_constraints = result['has_constraints']
+                # Check if avoided items are actually in the original path
+                has_impact = bool(result['avoided_nodes_in_path']) or bool(result['avoided_edges_in_path'])
+                show_comparison = has_constraints and has_impact
+                
+                # Show original paths ONLY if constraints have impact
+                if show_comparison and (result['original_distance_path'] or result['original_time_path']):
+                    print("ORIGINAL ROUTE (without any constraints):")
+                    print("-" * 80)
+                    if result['original_distance_path']:
+                        print("Shortest Distance Path:")
+                        print(IOHandler.format_path_with_red_highlights(
+                            result['original_distance_path'],
+                            result['distance_avoided_nodes_in_path'],
+                            result['distance_avoided_edges_in_path']
+                        ))
+                        print()
+                    if result['original_time_path']:
+                        print("Fastest Time Path:")
+                        print(IOHandler.format_path_with_red_highlights(
+                            result['original_time_path'],
+                            result['time_avoided_nodes_in_path'],
+                            result['time_avoided_edges_in_path']
+                        ))
+                        print()
+                    print()
+                
+                # Show modified paths label only if showing comparison
+                if show_comparison:
+                    print("MODIFIED ROUTE (with your constraints):")
+                    print("-" * 80)
+                
                 if result['distance_path']:
                     print("Shortest Distance Path (minimizes distance):")
-                    IOHandler.write_result_to_console(result['distance_path'], show_separator=False)
+                    if show_comparison:
+                        print(IOHandler.format_path_with_green_replacements(
+                            result['distance_path'],
+                            result['original_distance_path']
+                        ))
+                    else:
+                        IOHandler.write_result_to_console(result['distance_path'], show_separator=False)
                     print()
+                
                 if result['time_path']:
                     print("Fastest Time Path (minimizes realistic travel time):")
-                    IOHandler.write_result_to_console(result['time_path'], show_separator=False)
+                    if show_comparison:
+                        print(IOHandler.format_path_with_green_replacements(
+                            result['time_path'],
+                            result['original_time_path']
+                        ))
+                    else:
+                        IOHandler.write_result_to_console(result['time_path'], show_separator=False)
                     print()
+
+                # Always show notes when avoided items were not part of the original route
+                notes = []
+                if result['avoided_nodes_not_in_path']:
+                    nodes_str = ", ".join(map(str, sorted(result['avoided_nodes_not_in_path'])))
+                    notes.append(f"Note: Node(s) to be avoided {nodes_str} was/were not in original path")
+                if result['avoided_edges_not_in_path']:
+                    edges_str = ", ".join([f"({u}, {v})" for u, v in sorted(result['avoided_edges_not_in_path'])])
+                    notes.append(f"Note: Edge(s) to be avoided {edges_str} was/were not in original path")
+
+                if notes:
+                    print("-" * 80)
+                    for note in notes:
+                        print(note)
+                
                 if not result['distance_path'] and not result['time_path']:
                     print(f"No path found: {result['error']}")
-            print("="*50 + "\n")
+            print("="*80 + "\n")
             
         except KeyboardInterrupt:
             print("\nExiting interactive mode...")
@@ -169,14 +229,73 @@ def batch_mode(query_processor):
         if not result['valid']:
             print(f"  Error: {result['error']}")
         else:
+            has_constraints = result['has_constraints']
+            # Check if avoided items are actually in the original path
+            has_impact = bool(result['avoided_nodes_in_path']) or bool(result['avoided_edges_in_path'])
+            show_comparison = has_constraints and has_impact
+            
+            # Show original paths ONLY if constraints have impact
+            if show_comparison and (result['original_distance_path'] or result['original_time_path']):
+                print("  ORIGINAL ROUTE (without any constraints):")
+                if result['original_distance_path']:
+                    print("    Shortest Distance Path:")
+                    print("    " + IOHandler.format_path_with_red_highlights(
+                        result['original_distance_path'],
+                        result['distance_avoided_nodes_in_path'],
+                        result['distance_avoided_edges_in_path']
+                    ).replace('\n', '\n    ').rstrip())
+                    print()
+                if result['original_time_path']:
+                    print("    Fastest Time Path:")
+                    print("    " + IOHandler.format_path_with_red_highlights(
+                        result['original_time_path'],
+                        result['time_avoided_nodes_in_path'],
+                        result['time_avoided_edges_in_path']
+                    ).replace('\n', '\n    ').rstrip())
+                    print()
+                print()
+            
+            # Show modified paths label only if showing comparison
+            if show_comparison:
+                print("  MODIFIED ROUTE (with your constraints):")
+            
             if result['distance_path']:
                 print("  Shortest Distance Path (minimizes distance):")
-                print("  " + IOHandler.format_result(result['distance_path']).replace('\n', '\n  ').rstrip())
+                if show_comparison:
+                    formatted = IOHandler.format_path_with_green_replacements(
+                        result['distance_path'],
+                        result['original_distance_path']
+                    )
+                    print("  " + formatted.replace('\n', '\n  ').rstrip())
+                else:
+                    print("  " + IOHandler.format_result(result['distance_path']).replace('\n', '\n  ').rstrip())
                 print()
+            
             if result['time_path']:
                 print("  Fastest Time Path (minimizes realistic travel time):")
-                print("  " + IOHandler.format_result(result['time_path']).replace('\n', '\n  ').rstrip())
+                if show_comparison:
+                    formatted = IOHandler.format_path_with_green_replacements(
+                        result['time_path'],
+                        result['original_time_path']
+                    )
+                    print("  " + formatted.replace('\n', '\n  ').rstrip())
+                else:
+                    print("  " + IOHandler.format_result(result['time_path']).replace('\n', '\n  ').rstrip())
                 print()
+
+            # Always show notes when avoided items were not part of the original route
+            notes = []
+            if result['avoided_nodes_not_in_path']:
+                nodes_str = ", ".join(map(str, sorted(result['avoided_nodes_not_in_path'])))
+                notes.append(f"Note: Node(s) to be avoided {nodes_str} was/were not in original path")
+            if result['avoided_edges_not_in_path']:
+                edges_str = ", ".join([f"({u}, {v})" for u, v in sorted(result['avoided_edges_not_in_path'])])
+                notes.append(f"Note: Edge(s) to be avoided {edges_str} was/were not in original path")
+
+            if notes:
+                for note in notes:
+                    print(f"  {note}")
+            
             if not result['distance_path'] and not result['time_path']:
                 print(f"  No path found: {result['error']}")
         print("-"*60)

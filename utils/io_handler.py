@@ -32,6 +32,10 @@ class IOHandler:
     - write_result_to_file(path, filepath): Save result to file
     - format_result(path): Format result string
     """
+
+    ANSI_RED = "\033[31m"
+    ANSI_GREEN = "\033[32m"
+    ANSI_RESET = "\033[0m"
     
     @staticmethod
     def read_query_from_input():
@@ -193,6 +197,168 @@ class IOHandler:
             if execution_time is not None:
                 result.append(f"Execution Time: {round(execution_time * 1000, 2)} ms")
             
+            return "\n".join(result)
+
+        except Exception as e:
+            return f"[ERROR] Formatting failed: {e}"
+    
+    @staticmethod
+    def format_path_with_avoidance(path, avoided_nodes, avoided_edges):
+        """
+        Format a path highlighting avoided nodes and edges.
+        
+        Args:
+            path: Path object
+            avoided_nodes: List of node IDs that were avoided and appear in path
+            avoided_edges: List of edge tuples that were avoided and appear in path
+        
+        Returns:
+            Formatted string with highlighted avoided nodes/edges
+        """
+        if not path:
+            return NO_PATH_MESSAGE
+        
+        try:
+            # Create sets for faster lookup
+            avoided_nodes_set = set(avoided_nodes)
+            avoided_edges_set = {(u, v) for u, v in avoided_edges}
+            
+            # Build path string with highlighting
+            path_parts = []
+            for i, node in enumerate(path.nodes):
+                if node in avoided_nodes_set:
+                    # Highlight avoided nodes with [NODE]
+                    path_parts.append(f"[{node}]")
+                else:
+                    path_parts.append(str(node))
+            
+            path_str = PATH_SEPARATOR.join(path_parts)
+            
+            # Highlight avoided edges
+            edge_notes = []
+            for i in range(len(path.nodes) - 1):
+                u = path.nodes[i]
+                v = path.nodes[i + 1]
+                if (u, v) in avoided_edges_set:
+                    edge_notes.append(f"({u}, {v})")
+            
+            result = []
+            result.append(f"Optimization: {path.optimization_type.title()}")
+            result.append(f"Path: {path_str}")
+            result.append(f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
+            result.append(f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
+            
+            # Add edge highlighting note if any edges were avoided
+            if edge_notes:
+                result.append(f"[Avoided Edges]: {', '.join(edge_notes)}")
+            
+            return "\n".join(result)
+        
+        except Exception as e:
+            return f"[ERROR] Formatting failed: {e}"
+
+    @staticmethod
+    def format_path_with_red_highlights(path, avoided_nodes, avoided_edges):
+        """
+        Format a path using red ANSI coloring for avoided nodes and edges.
+
+        Args:
+            path: Path object
+            avoided_nodes: Iterable of node IDs that should appear in red
+            avoided_edges: Iterable of edge tuples that should appear in red
+
+        Returns:
+            Formatted string with ANSI red highlights
+        """
+        if not path:
+            return NO_PATH_MESSAGE
+
+        try:
+            avoided_nodes_set = set(avoided_nodes)
+            avoided_edges_set = {(u, v) for u, v in avoided_edges}
+
+            # If an avoided edge appears in this path, highlight both endpoints as well.
+            edge_endpoint_nodes = set()
+            for index in range(len(path.nodes) - 1):
+                u = path.nodes[index]
+                v = path.nodes[index + 1]
+                if (u, v) in avoided_edges_set or (v, u) in avoided_edges_set:
+                    edge_endpoint_nodes.add(u)
+                    edge_endpoint_nodes.add(v)
+
+            nodes_to_highlight = avoided_nodes_set.union(edge_endpoint_nodes)
+
+            path_parts = []
+            for index, node in enumerate(path.nodes):
+                node_text = str(node)
+                if node in nodes_to_highlight:
+                    node_text = f"{IOHandler.ANSI_RED}{node_text}{IOHandler.ANSI_RESET}"
+                path_parts.append(node_text)
+
+                if index < len(path.nodes) - 1:
+                    next_node = path.nodes[index + 1]
+                    separator = PATH_SEPARATOR
+                    if (node, next_node) in avoided_edges_set or (next_node, node) in avoided_edges_set:
+                        separator = f"{IOHandler.ANSI_RED}{PATH_SEPARATOR}{IOHandler.ANSI_RESET}"
+                    path_parts.append(separator)
+
+            path_str = "".join(path_parts)
+
+            result = []
+            result.append(f"Optimization: {path.optimization_type.title()}")
+            result.append(f"Path: {path_str}")
+            result.append(f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
+            result.append(f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
+
+            return "\n".join(result)
+
+        except Exception as e:
+            return f"[ERROR] Formatting failed: {e}"
+
+    @staticmethod
+    def format_path_with_green_replacements(path, original_path):
+        """
+        Format a path using green ANSI coloring for nodes and edges that replace the original route.
+
+        Args:
+            path: Modified Path object
+            original_path: Original Path object used as comparison reference
+
+        Returns:
+            Formatted string with ANSI green highlights
+        """
+        if not path:
+            return NO_PATH_MESSAGE
+
+        try:
+            original_nodes = set(original_path.nodes) if original_path else set()
+            original_edges = set()
+            if original_path:
+                for index in range(len(original_path.nodes) - 1):
+                    original_edges.add((original_path.nodes[index], original_path.nodes[index + 1]))
+
+            path_parts = []
+            for index, node in enumerate(path.nodes):
+                node_text = str(node)
+                if original_path and node not in original_nodes:
+                    node_text = f"{IOHandler.ANSI_GREEN}{node_text}{IOHandler.ANSI_RESET}"
+                path_parts.append(node_text)
+
+                if index < len(path.nodes) - 1:
+                    next_node = path.nodes[index + 1]
+                    separator = PATH_SEPARATOR
+                    if original_path and (node, next_node) not in original_edges:
+                        separator = f"{IOHandler.ANSI_GREEN}{PATH_SEPARATOR}{IOHandler.ANSI_RESET}"
+                    path_parts.append(separator)
+
+            path_str = "".join(path_parts)
+
+            result = []
+            result.append(f"Optimization: {path.optimization_type.title()}")
+            result.append(f"Path: {path_str}")
+            result.append(f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
+            result.append(f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
+
             return "\n".join(result)
 
         except Exception as e:
