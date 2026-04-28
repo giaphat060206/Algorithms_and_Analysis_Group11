@@ -6,12 +6,12 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
+from core.graph import Graph
+from query.query import Query
+from query.query_processor import QueryProcessor
+
 # Core edge case tests
 def test_single_node_graph():
-    from core.graph import Graph
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = Graph()
     graph.add_node(0)
 
@@ -24,10 +24,6 @@ def test_single_node_graph():
     print("Single node graph handled")
 
 def test_disconnected_graph():
-    from core.graph import Graph
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = Graph()
     graph.add_node(0)
     graph.add_node(1)
@@ -41,10 +37,6 @@ def test_disconnected_graph():
     print("Disconnected graph handled")
 
 def test_all_nodes_avoided():
-    from data.graph_generator import GraphGenerator
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = GraphGenerator.generate_graph(100)
     qp = QueryProcessor(graph)
 
@@ -58,10 +50,6 @@ def test_all_nodes_avoided():
     print("All nodes avoided handled")
 
 def test_large_scale():
-    from data.graph_generator import GraphGenerator
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = GraphGenerator.generate_graph(10000)
     qp = QueryProcessor(graph)
 
@@ -74,10 +62,6 @@ def test_large_scale():
 
 
 def test_all_edges_same_distance():
-    from core.graph import Graph
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = Graph()
     graph.add_node(1)
     graph.add_node(2)
@@ -94,10 +78,6 @@ def test_all_edges_same_distance():
     print("Uniform edge weights handled")
 
 def test_hourly_variation_impact():
-    from core.graph import Graph
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = Graph()
     graph.add_node(1)
     graph.add_node(2)
@@ -120,10 +100,6 @@ def test_hourly_variation_impact():
     print("Hourly variation affects results")
 
 def test_query_then_update_times():
-    from core.graph import Graph
-    from query.query import Query
-    from query.query_processor import QueryProcessor
-
     graph = Graph()
     graph.add_node(1)
     graph.add_node(2)
@@ -148,9 +124,6 @@ def test_query_then_update_times():
 
 def test_valid_node_ids():
     """Test parsing with valid node IDs"""
-    from core.graph import Graph
-    from query.query import Query
-    
     graph = Graph()
     graph.add_node(1)
     graph.add_node(2)
@@ -164,10 +137,7 @@ def test_valid_node_ids():
     assert query.is_valid(graph)[0] == True
 
 def test_invalid_node_ids():
-    """Test parsing with invalid node IDs"""
-    from core.graph import Graph
-    from query.query import Query
-    
+    """Test parsing with invalid node IDs"""    
     graph = Graph()
     graph.add_node(1)
     graph.add_node(2)
@@ -191,8 +161,6 @@ def test_invalid_node_ids():
 
 def test_valid_hour_values():
     """Test parsing with valid hour values"""
-    from core.graph import Graph
-    from query.query import Query
     
     graph = Graph()
     graph.add_node(1)
@@ -237,9 +205,6 @@ def test_invalid_hour_values():
 
 def test_malformed_avoidance_sets():
     """Test parsing with malformed avoidance sets"""
-    from core.graph import Graph
-    from query.query import Query
-    
     graph = Graph()
     graph.add_node(1)
     graph.add_node(2)
