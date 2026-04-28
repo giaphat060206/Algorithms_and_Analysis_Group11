@@ -14,10 +14,10 @@ from data.graph_generator import GraphGenerator
 from data.data_loader import DataLoader
 from query.query_processor import QueryProcessor
 from utils.io_handler import IOHandler
-from utils.constants import DEFAULT_NUM_NODES, DEFAULT_EDGES_PER_NODE, QUERY_FILE
+from utils.constants import DEFAULT_NUM_NODES, DEFAULT_EDGES_PER_NODE, QUERY_FILE, RESULT_FILE
 
 
-def initialize_graph(graph_file=None):
+def initialize_graph(graph_file=None, num_nodes=DEFAULT_NUM_NODES):
     """
     Initialize the graph by loading from file or generating a new one.
     """
@@ -25,9 +25,9 @@ def initialize_graph(graph_file=None):
         print(f"Loading graph from {graph_file}...")
         graph = DataLoader.load_graph(graph_file)
     else:
-        print(f"Generating graph with {DEFAULT_NUM_NODES} nodes...")
+        print(f"Generating graph with {num_nodes} nodes...")
         graph = GraphGenerator.generate_graph(
-            num_nodes=DEFAULT_NUM_NODES,
+            num_nodes=num_nodes,
             edges_per_node=DEFAULT_EDGES_PER_NODE
         )
 
@@ -88,6 +88,9 @@ def batch_mode(query_processor):
         print("No valid queries found.")
         return
 
+    # Clear previous results file (for 10k nodes test)
+    open(RESULT_FILE, "w").close()
+
     results = query_processor.process_batch_queries(queries)
 
     print(f"Processed {len(results)} queries\n")
@@ -101,12 +104,16 @@ def batch_mode(query_processor):
         else:
             if result['distance_path']:
                 print("  Shortest Distance Path:")
-                print("  " + IOHandler.format_result(result['distance_path']).replace("\n", "\n  "))
+                formatted = IOHandler.format_result(result['distance_path'])
+                print("  " + formatted.replace("\n", "\n  "))
+                IOHandler.write_result_to_file(result['distance_path'])  # 10k nodes test
                 print()
 
             if result['time_path']:
                 print("  Fastest Time Path:")
-                print("  " + IOHandler.format_result(result['time_path']).replace("\n", "\n  "))
+                formatted = IOHandler.format_result(result['time_path'])
+                print("  " + formatted.replace("\n", "\n  "))
+                IOHandler.write_result_to_file(result['time_path'])  # 10k nodes test
                 print()
 
             if not result['distance_path'] and not result['time_path']:
@@ -115,6 +122,7 @@ def batch_mode(query_processor):
         print("-" * 60)
 
     print("=" * 80)
+    print(f"Results written to {RESULT_FILE}")  # 10k nodes test
     print("Batch processing complete.")
 
 
@@ -123,9 +131,14 @@ def main():
     parser.add_argument('--batch', action='store_true', help='Run batch mode')
     parser.add_argument('--graph', type=str, help='Load graph from file')
 
+    # Support large graph testing (e.g. 10,000 nodes)
+    parser.add_argument('--nodes', type=int, help='Number of nodes to generate')
+
     args = parser.parse_args()
 
-    graph = initialize_graph(args.graph)
+    num_nodes = args.nodes if args.nodes else DEFAULT_NUM_NODES
+
+    graph = initialize_graph(args.graph, num_nodes)
     query_processor = QueryProcessor(graph)
 
     if args.batch:
