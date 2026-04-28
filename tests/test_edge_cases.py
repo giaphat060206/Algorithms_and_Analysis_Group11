@@ -263,6 +263,13 @@ def test_parse_query_line_malformed():
 if __name__ == "__main__":
     # Run tests
     test_functions = [
+        test_valid_node_ids,
+        test_invalid_node_ids,
+        test_valid_hour_values,
+        test_invalid_hour_values,
+        test_malformed_avoidance_sets,
+        test_parse_query_line_valid,
+        test_parse_query_line_malformed,
         test_single_node_graph,
         test_disconnected_graph,
         test_all_nodes_avoided,
