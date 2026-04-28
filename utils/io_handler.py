@@ -38,23 +38,123 @@ class IOHandler:
     ANSI_RESET = "\033[0m"
     
     @staticmethod
-    def read_query_from_input():
+    def read_interactive_query(max_node_id):
         """
-        Read query from user input.
-
-        Format:
-        A B | C,D | (A,B),(B,C)
-
+        Read query from user interactively with individual prompt loops.
+        
+        Args:
+            max_node_id: Maximum valid node ID in the graph.
+            
         Returns:
-            Query object
+            Dictionary with query parameters, or None if user exited.
         """
-        try:
-            line = input("Enter query: ").strip()
-            return IOHandler._parse_query_line(line)
-
-        except Exception as e:
-            print(f"{ERROR_INVALID_INPUT}: {e}")
-            return None
+        # 1. Prompt for source
+        while True:
+            src_input = input(f"Source node ID (0-{max_node_id}): ").strip()
+            if src_input.lower() in ['quit', 'exit']:
+                return None
+            try:
+                src_node = int(src_input)
+                if 0 <= src_node <= max_node_id:
+                    break
+                else:
+                    print(f"Error: Source node {src_node} does not exist in the graph (0-{max_node_id}).")
+            except ValueError:
+                print("Error: Invalid input. Please enter an integer.")
+        
+        # 2. Prompt for destination
+        while True:
+            dest_input = input(f"Destination node ID (0-{max_node_id}): ").strip()
+            if dest_input.lower() in ['quit', 'exit']:
+                return None
+            try:
+                dest_node = int(dest_input)
+                if 0 <= dest_node <= max_node_id:
+                    break
+                else:
+                    print(f"Error: Destination node {dest_node} does not exist in the graph (0-{max_node_id}).")
+            except ValueError:
+                print("Error: Invalid input. Please enter an integer.")
+        
+        # 3. Prompt for hour
+        while True:
+            hour_input = input("Hour (0-23, default=0): ").strip()
+            if hour_input.lower() in ['quit', 'exit']:
+                return None
+            if not hour_input:
+                hour = 0
+                break
+            try:
+                hour = int(hour_input)
+                if 0 <= hour <= 23:
+                    break
+                else:
+                    print(f"Error: Hour must be between 0 and 23.")
+            except ValueError:
+                print("Error: Invalid input. Please enter an integer.")
+        
+        # 4. Prompt for avoid nodes
+        while True:
+            avoid_nodes_input = input(f"Nodes to avoid (comma-separated integers 0-{max_node_id}, or leave blank): ").strip()
+            if avoid_nodes_input.lower() in ['quit', 'exit']:
+                return None
+            if not avoid_nodes_input:
+                avoid_nodes = []
+                break
+            try:
+                avoid_nodes = []
+                valid = True
+                for n in avoid_nodes_input.split(','):
+                    n_int = int(n.strip())
+                    if 0 <= n_int <= max_node_id:
+                        avoid_nodes.append(n_int)
+                    else:
+                        print(f"Error: Avoid node {n_int} does not exist in the graph (0-{max_node_id}).")
+                        valid = False
+                        break
+                if valid:
+                    break
+            except ValueError:
+                print("Error: Invalid input. Please enter comma-separated integers.")
+        
+        # 5. Prompt for avoid edges
+        while True:
+            avoid_edges_input = input(f"Edges to avoid (e.g., (5,10) or (5,10),(20,25),(100,200),... or leave blank): ").strip()
+            if avoid_edges_input.lower() in ['quit', 'exit']:
+                return None
+            if not avoid_edges_input:
+                avoid_edges = []
+                break
+            try:
+                avoid_edges = []
+                valid = True
+                clean_input = avoid_edges_input.replace(' ', '')
+                nums = clean_input.replace('(', '').replace(')', '').split(',')
+                nums = [n for n in nums if n]
+                if len(nums) % 2 != 0:
+                    print("Error: Invalid edge format. Expected pairs of integers.")
+                    valid = False
+                else:
+                    for i in range(0, len(nums), 2):
+                        u, v = int(nums[i]), int(nums[i+1])
+                        if 0 <= u <= max_node_id and 0 <= v <= max_node_id:
+                            avoid_edges.append((u, v))
+                        else:
+                            print(f"Error: Avoid edge ({u}, {v}) has endpoints that do not exist in the graph.")
+                            valid = False
+                            break
+                if valid:
+                    break
+            except ValueError:
+                print("Error: Invalid input. Edges must be specified with integer node IDs.")
+                
+        return {
+            "source": src_node,
+            "destination": dest_node,
+            "hour": hour,
+            "avoid_nodes": avoid_nodes,
+            "avoid_edges": avoid_edges
+        }
     
     @staticmethod
     def read_query_from_file():
