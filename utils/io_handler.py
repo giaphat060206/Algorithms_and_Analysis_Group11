@@ -50,7 +50,7 @@ class IOHandler:
         """
         # 1. Prompt for source
         while True:
-            src_input = input(f"Source node ID (0-{max_node_id}): ").strip()
+            src_input = input(f"Source node ID (0-{max_node_id}) [Example: 10]: ").strip()
             if src_input.lower() in ['quit', 'exit']:
                 return None
             try:
@@ -64,7 +64,7 @@ class IOHandler:
         
         # 2. Prompt for destination
         while True:
-            dest_input = input(f"Destination node ID (0-{max_node_id}): ").strip()
+            dest_input = input(f"Destination node ID (0-{max_node_id}) [Example: 50]: ").strip()
             if dest_input.lower() in ['quit', 'exit']:
                 return None
             try:
@@ -78,7 +78,7 @@ class IOHandler:
         
         # 3. Prompt for hour
         while True:
-            hour_input = input("Hour (0-23, default=0): ").strip()
+            hour_input = input("Hour (0-23) [Example: 8, Default: 0]: ").strip()
             if hour_input.lower() in ['quit', 'exit']:
                 return None
             if not hour_input:
@@ -95,7 +95,8 @@ class IOHandler:
         
         # 4. Prompt for avoid nodes
         while True:
-            avoid_nodes_input = input(f"Nodes to avoid (comma-separated integers 0-{max_node_id}, or leave blank): ").strip()
+            prompt = f"Nodes to avoid (comma-separated IDs) [Example: 2,5,15] or leave blank: "
+            avoid_nodes_input = input(prompt).strip()
             if avoid_nodes_input.lower() in ['quit', 'exit']:
                 return None
             if not avoid_nodes_input:
@@ -119,7 +120,8 @@ class IOHandler:
         
         # 5. Prompt for avoid edges
         while True:
-            avoid_edges_input = input(f"Edges to avoid (e.g., (5,10) or (5,10),(20,25),(100,200),... or leave blank): ").strip()
+            prompt = f"Edges to avoid [Example: (5,10),(20,25)] or leave blank: "
+            avoid_edges_input = input(prompt).strip()
             if avoid_edges_input.lower() in ['quit', 'exit']:
                 return None
             if not avoid_edges_input:

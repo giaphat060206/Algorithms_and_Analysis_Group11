@@ -29,18 +29,20 @@ def initialize_graph(graph_file=None):
         Graph object
     """
     if graph_file and os.path.exists(graph_file):
-        print(f"Loading graph from {graph_file}...")
+        print(f"[*] Process: Loading existing graph data from '{graph_file}'...")
         graph = DataLoader.load_graph(graph_file)
-        print(f"Loaded graph with {graph.get_node_count()} nodes and {graph.get_edge_count()} edges.")
+        print(f"[+] Success: Loaded graph with {graph.get_node_count()} nodes and {graph.get_edge_count()} edges.")
     else:
-        # Use perfect-square node count (DEFAULT_NUM_NODES=4900 is 70×70)
-        print(f"Generating new graph with {DEFAULT_NUM_NODES} nodes...")
-        # Use keyword args to avoid misinterpretation with new API
+        # Explain why we are generating a new graph
+        reason = "No graph file provided" if not graph_file else f"File '{graph_file}' not found"
+        print(f"[*] Process: {reason}. Generating a new synthetic graph...")
+        print(f"[*] Action: Creating a {DEFAULT_NUM_NODES}-node grid network with realistic traffic variations...")
+        
         graph = GraphGenerator.generate_graph(
             num_nodes=DEFAULT_NUM_NODES,
             edges_per_node=DEFAULT_EDGES_PER_NODE
         )
-        print(f"Generated graph with {graph.get_node_count()} nodes and {graph.get_edge_count()} edges.")
+        print(f"[+] Success: New graph generated ({graph.get_node_count()} nodes, {graph.get_edge_count()} edges).")
     
     return graph
 
@@ -57,17 +59,18 @@ def interactive_mode(query_processor):
     max_node_id = node_count - 1
     edge_count = graph.get_edge_count()
     
-    print("\n=== Smart Path Finder - Interactive Mode ===")
-    print("Enter path queries with the following fields (prompted one at a time):")
-    print(f"  1. Source node ID (required) - integer from 0 to {max_node_id}")
-    print(f"  2. Destination node ID (required) - integer from 0 to {max_node_id}")
-    print(f"  3. Hour of day (optional, default=0) - integer from 0 to 23")
-    print(f"  4. Nodes to avoid (optional) - comma-separated integers, e.g., 2,3,5 (max {max_node_id})")
-    print(f"  5. Edges to avoid (optional) - specify edges as (from_node,to_node)")
-    print(f"     Single edge: (5,10) blocks 5→10")
-    print(f"     Multiple edges: (5,10),(20,25),(100,200) blocks 5→10, 20→25, and 100→200")
-    print(f"\nCurrent graph: {node_count} nodes, {edge_count} edges")
-    print("Type 'quit' or 'exit' at any prompt to end.\n")
+    print("\n" + "="*80)
+    print("                SMART PATH FINDER - INTERACTIVE MODE")
+    print("="*80)
+    print("Input Guide & Parameter Explanations:")
+    print("  • Source & Destination : The start and end points of your journey.")
+    print("  • Hour (0-23)          : Simulates traffic conditions (0=midnight, 8=rush hour).")
+    print("  • Avoid Nodes          : Specific locations to completely bypass (e.g., accidents).")
+    print("  • Avoid Edges          : Specific roads to block (e.g., construction).")
+    print("\nCurrent Graph Status:")
+    print(f"  Nodes: {node_count} (IDs: 0 to {max_node_id}) | Edges: {edge_count}")
+    print("-" * 80)
+    print("Type 'quit' or 'exit' at any prompt to return to menu.\n")
     
     while True:
         try:

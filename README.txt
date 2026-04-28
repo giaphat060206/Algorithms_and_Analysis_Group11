@@ -6,6 +6,23 @@ PROJECT: Algorithms & Analysis 2026A - Undergraduate Project
 IMPLEMENTATION: Python Pathfinding System with Distance & Time Optimization
 
 ================================================================================
+0. QUICK START GUIDE (GETTING STARTED FAST)
+================================================================================
+
+Step 1: Open your terminal and navigate to this folder.
+Step 2: Run the program immediately with:
+       $ python main.py
+
+Step 3: Follow the on-screen prompts:
+       - Source: Where you start (e.g., 0)
+       - Destination: Where you want to go (e.g., 100)
+       - Hour: The time of day (affects traffic/speed)
+       - Avoidance: Block specific roads or locations
+
+Step 4: View the results! The system shows both the shortest route (distance) 
+       and the fastest route (time) side-by-side.
+
+================================================================================
 1. SETUP INSTRUCTIONS
 ================================================================================
 
@@ -31,16 +48,20 @@ INTERACTIVE MODE (default):
 $ python main.py
 
 This launches interactive mode where you can input queries one at a time.
+The system will guide you through each input with examples.
 
 BATCH MODE:
 $ python main.py --batch
 
-Processes multiple queries from data/queries.txt in sequence.
+Processes multiple queries from data/queries.txt in sequence. 
+This is the fastest way to test many scenarios at once.
 
 LOAD CUSTOM GRAPH:
 $ python main.py --graph <path_to_graph_file>
 
-Loads a pre-generated graph from a file instead of generating new one.
+Loads a pre-generated graph from a file instead of generating a new one.
+If no graph is specified, the system automatically generates a 4,900-node 
+grid to ensure you have a road network to test on.
 
 AVAILABLE GRAPH FILES:
 - data/graphs/graph_100.txt     # 100 nodes (fast)
@@ -55,66 +76,48 @@ $ python main.py --graph data/graphs/graph_100.txt    # Interactive with 100-nod
 $ python main.py --graph data/graphs/graph_5000.txt   # Interactive with 5000-node graph
 
 ================================================================================
-3. INPUT FORMAT
+3. INPUT FORMAT & PARAMETERS
 ================================================================================
 
-INTERACTIVE MODE - Prompted Fields:
+What do these inputs mean?
 
-The program will prompt you one field at a time:
+• SOURCE & DESTINATION: 
+  The starting and ending node IDs. IDs range from 0 to [Node Count - 1].
 
-Field 1: Source node ID (required)
-- Enter an integer from 0 to {max_node_id}
-- Example: 1
+• HOUR OF DAY (0-23): 
+  The time your journey begins. The system simulates rush hours (e.g., 7 AM, 5 PM) 
+  where travel times on certain roads are significantly higher.
 
-Field 2: Destination node ID (required)
-- Enter an integer from 0 to {max_node_id}
-- Example: 10
+• NODES TO AVOID: 
+  IDs of locations you want to skip entirely. The algorithm will find a 
+  detour that does not pass through these points.
 
-Field 3: Hour (optional, default=0)
-- Enter an integer from 0 to 23
-- Represents hour of day (0=midnight, 12=noon, 18=evening)
-- Example: 8 (for 8:00 AM)
+• EDGES TO AVOID: 
+  Specific road segments you want to block. Format: (node1,node2).
 
-Field 4: Nodes to avoid (optional)
-- Comma-separated list of node IDs
-- Example: 2,5,15
-- Leave blank if none to avoid
+--------------------------------------------------------------------------------
+INTERACTIVE MODE - Prompts:
 
-Field 5: Edges to avoid (optional)
-- Format: (from_node,to_node) with multiple pairs separated by commas
-- Example: (5,10),(20,25),(100,200)
-- Meaning: Blocks edge 5→10, edge 20→25, and edge 100→200
-- Unlimited number of edges can be blocked
-- Leave blank if none to avoid
+The program guides you with examples:
+Source node ID (0-4899) [Example: 10]: 1
+Destination node ID (0-4899) [Example: 50]: 100
+Hour (0-23) [Example: 8, Default: 0]: 8
+Nodes to avoid (comma-separated IDs) [Example: 2,5,15] or leave blank: 50,60
+Edges to avoid [Example: (5,10),(20,25)] or leave blank: (50,51)
 
-SPECIAL COMMANDS:
-- Type 'quit' or 'exit' at any prompt to exit the program
-
-EXAMPLE INTERACTIVE SESSION:
----
-Source node ID (0-4899): 1
-Destination node ID (0-4899): 100
-Hour (0-23, default=0): 8
-Nodes to avoid (comma-separated integers 0-4899, or leave blank): 50,60
-Edges to avoid (unlimited, e.g., (5,10) or (5,10),(20,25),(100,200), or leave blank): (50,51)
----
-
+--------------------------------------------------------------------------------
 BATCH MODE (data/queries.txt):
 
-File format: JSON-like query objects
-Structure: Each query on a line or as JSON object with keys:
-- source: node ID (integer)
-- destination: node ID (integer)
-- hour: hour of day 0-23 (optional, default=0)
-- avoid_nodes: comma-separated list or array
-- avoid_edges: list of [from,to] pairs
+To run many queries at once, edit data/queries.txt. Each line should be a 
+JSON object representing one query.
+
+FORMAT:
+{"source": 1, "destination": 10, "hour": 8, "avoid_nodes": [5,6], "avoid_edges": [[10,11]]}
 
 EXAMPLE queries.txt:
----
 {"source": 1, "destination": 10, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
-{"source": 1, "destination": 4, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
-{"source": 2, "destination": 5, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
----
+{"source": 10, "destination": 50, "hour": 17, "avoid_nodes": [25], "avoid_edges": []}
+{"source": 100, "destination": 200, "hour": 2, "avoid_nodes": [], "avoid_edges": [[150,151]]}
 
 ================================================================================
 4. OUTPUT DESCRIPTION
