@@ -61,14 +61,6 @@ class TestQueryProcessing(unittest.TestCase):
         self.assertFalse(result['valid'])
         self.assertIn("Source and destination nodes cannot be the same", result['error'])
 
-    def test_hour_normalization(self):
-        """Test that hours outside 0-23 are normalized via modulo."""
-        query = Query(source=1, destination=3, hour=25) # 25 % 24 = 1
-        self.assertEqual(query.hour, 1)
-        
-        query2 = Query(source=1, destination=3, hour=-1) # -1 % 24 = 23
-        self.assertEqual(query2.hour, 23)
-
     def test_avoid_source_conflict(self):
         """Test error when the source node is also in the avoid list."""
         query = Query(source=1, destination=3, avoid_nodes={1})

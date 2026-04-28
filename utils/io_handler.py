@@ -1,36 +1,15 @@
 """
 Input/Output handling utilities
 """
-import re
-from utils.constants import (
-    QUERY_FILE,
-    RESULT_FILE,
-    PATH_SEPARATOR,
-    PRECISION_DECIMAL,
-    QUERY_SEPARATOR,
-    LIST_SEPARATOR,
-    EDGE_FORMAT_LEFT,
-    EDGE_FORMAT_RIGHT,
-    NO_PATH_MESSAGE,
-    ERROR_INVALID_INPUT,
-    ERROR_FILE_READ,
-    ERROR_FILE_WRITE
-)
+
+import os
+from utils.constants import *
+from query.query import Query
+
+
 class IOHandler:
     """
     Handle file I/O and formatted output.
-    
-    TODO: Implement I/O utilities
-    - Read input from user/file
-    - Write output to console/file
-    - Format results nicely
-    - Handle errors gracefully
-    
-    Methods to implement:
-    - read_query_from_input(): Get query from user
-    - write_result_to_console(path): Display path result
-    - write_result_to_file(path, filepath): Save result to file
-    - format_result(path): Format result string
     """
 
     ANSI_RED = "\033[31m"
@@ -159,10 +138,10 @@ class IOHandler:
     @staticmethod
     def read_query_from_file():
         """
-        Read queries from queries.txt
-        
+        Read queries from file.
+
         Returns:
-            List of query dictionaries
+            List of Query objects
         """
         queries = []
 
@@ -171,7 +150,7 @@ class IOHandler:
                 for line_num, line in enumerate(file, start=1):
                     line = line.strip()
 
-                    if not line or line.startswith("#") or re.match(r'^\w+:\s', line) or re.match(r'^\d+\.\s', line):
+                    if not line or line.startswith("#"):
                         continue
 
                     try:
@@ -185,118 +164,103 @@ class IOHandler:
             print(f"{ERROR_FILE_READ}: {e}")
 
         return queries
-    
+
     @staticmethod
     def _parse_query_line(line):
         """
-        Internal helper to parse a single query line.
+        Parse a query line.
+
+        Format:
+        source destination [hour] | avoid_nodes | avoid_edges
         """
         parts = [p.strip() for p in line.split(QUERY_SEPARATOR)]
 
-        # source + destination
+        # --- Source, Destination, Hour ---
         src_dest = parts[0].split()
-        if len(src_dest) != 2:
+        if len(src_dest) < 2:
             raise ValueError("Invalid source/destination")
 
-        source, destination = src_dest
+        source = src_dest[0]
+        destination = src_dest[1]
+        hour = int(src_dest[2]) if len(src_dest) > 2 else 0
 
-        # avoid nodes
+        # --- Avoid nodes ---
         avoid_nodes = []
         if len(parts) > 1 and parts[1]:
             avoid_nodes = [
-                n.strip() for n in parts[1].split(LIST_SEPARATOR) if n.strip()
+                n.strip()
+                for n in parts[1].split(LIST_SEPARATOR)
+                if n.strip()
             ]
 
-        # avoid edges
+        # --- Avoid edges ---
         avoid_edges = []
         if len(parts) > 2 and parts[2]:
-            edges_raw = parts[2].split("),")
+            avoid_edges = IOHandler._parse_edges(parts[2])
 
-            for edge in edges_raw:
-                edge = edge.replace(EDGE_FORMAT_LEFT, "").replace(EDGE_FORMAT_RIGHT, "").strip()
-
-                if not edge:
-                    continue
-
-                u, v = edge.split(LIST_SEPARATOR)
-                avoid_edges.append((u.strip(), v.strip()))
-
-        return {
-            "source": source,
-            "destination": destination,
-            "avoid_nodes": avoid_nodes,
-            "avoid_edges": avoid_edges
-        }
+        return Query(source, destination, hour, avoid_nodes, avoid_edges)
 
     @staticmethod
-    def write_result_to_console(path, query_num=None, show_separator=True):
+    def _parse_edges(edge_string):
         """
-        Write path result to console with enhanced formatting.
-        
-        Args:
-            path: Path object to display
-            query_num: Query number for batch mode (optional)
-            show_separator: Whether to show visual separators
+        Parse edge list: (1,2),(3,4)
         """
+        edges = []
+        if not edge_string:
+            return edges
+
+        raw_edges = edge_string.split("),")
+
+        for edge in raw_edges:
+            edge = edge.replace("(", "").replace(")", "").strip()
+            if not edge:
+                continue
+
+            try:
+                u, v = edge.split(",")
+                edges.append((u.strip(), v.strip()))
+            except ValueError:
+                # Ignore malformed edges safely
+                continue
+
+        return edges
+
+    # OUTPUT METHODS
+    @staticmethod
+    def write_result_to_console(path, show_separator=True, verbose=False):
+        print(IOHandler.format_result(path, verbose))
         if show_separator:
-            print("=" * 60)
-        
-        if query_num is not None:
-            print(f"Query {query_num} Results:")
-        
-        formatted = IOHandler.format_result(path)
-        print(formatted)
-        
-        if show_separator:
-            print("=" * 60)
-            print()
-    
+            print("-" * 50)
+
     @staticmethod
     def write_result_to_file(path, filepath=RESULT_FILE):
-        """
-        Write path result to file.
-        
-        Args:
-            path: Path object
-            filepath: Path to save to
-        """
         try:
+            os.makedirs(os.path.dirname(filepath), exist_ok=True)
+
             with open(filepath, "a") as f:
                 f.write(IOHandler.format_result(path) + "\n")
+
         except Exception as e:
             print(f"{ERROR_FILE_WRITE}: {e}")
-    
+
     @staticmethod
-    def format_result(path, nodes_visited=None, execution_time=None):
-        """
-        Format a path result into readable string with enhanced formatting.
-        
-        Args:
-            path: Path object
-            nodes_visited: Number of nodes visited during search (optional)
-            execution_time: Time taken for computation in seconds (optional)
-        
-        Returns:
-            Formatted string
-        """
+    def format_result(path, verbose=False):
         if not path:
             return NO_PATH_MESSAGE
 
         try:
             path_str = PATH_SEPARATOR.join(map(str, path.nodes))
-            
-            result = []
-            result.append(f"Optimization: {path.optimization_type.title()}")
-            result.append(f"Path: {path_str}")
-            result.append(f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units")
-            result.append(f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes")
-            
-            # Add statistics if available
-            if nodes_visited is not None:
-                result.append(f"Nodes Visited: {nodes_visited}")
-            if execution_time is not None:
-                result.append(f"Execution Time: {round(execution_time * 1000, 2)} ms")
-            
+
+            result = [f"Path: {path_str}"]
+
+            if verbose:
+                result.append(
+                    f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units"
+                )
+                result.append(
+                    f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes"
+                )
+
             return "\n".join(result)
 
         except Exception as e:
