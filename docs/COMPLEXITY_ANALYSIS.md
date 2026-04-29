@@ -15,10 +15,21 @@ TODO: Analyze time complexity with hourly considerations
 
 ## Space Complexity
 
+### Graph Generation
+- **Time Complexity: O(V + E)**
+  - The `GraphGenerator` follows a three-step process:
+    1. **Node Addition**: Iterates through $V$ nodes to initialize the adjacency list.
+    2. **Grid Edge Creation**: For each node, it checks 4 orthogonal neighbors. This results in $O(E)$ operations where $E \approx 4V$ for a 2D grid.
+    3. **Connectivity Repair**: Uses BFS to find connected components and adds bridges, which takes $O(V + E)$.
+- **Rationale**: All steps are linear relative to the number of nodes and edges in the grid topology.
+
+## Space Complexity
+
 ### Graph Storage
-TODO: Analyze space usage
-- Adjacency list: O(?)
-- Edge data with travel times: O(?)
+- **Adjacency List: O(V + E)**
+  - Stores $V$ nodes as keys and $E$ edge tuples in lists.
+- **Edge Data: O(E)**
+  - Each edge stores a fixed-size list of 24 hourly travel times. Since the number of hours ($H=24$) is constant, the space remains proportional to the number of edges.
 
 ### Algorithm Space
 TODO: Analyze algorithm space requirements

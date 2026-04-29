@@ -229,8 +229,8 @@ class IOHandler:
 
     # OUTPUT METHODS
     @staticmethod
-    def write_result_to_console(path, show_separator=True, verbose=False):
-        print(IOHandler.format_result(path, verbose))
+    def write_result_to_console(path, show_separator=True):
+        print(IOHandler.format_result(path))
         if show_separator:
             print("-" * 50)
 
@@ -246,22 +246,18 @@ class IOHandler:
             print(f"{ERROR_FILE_WRITE}: {e}")
 
     @staticmethod
-    def format_result(path, verbose=False):
+    def format_result(path):
         if not path:
             return NO_PATH_MESSAGE
 
         try:
             path_str = PATH_SEPARATOR.join(map(str, path.nodes))
 
-            result = [f"Path: {path_str}"]
-
-            if verbose:
-                result.append(
-                    f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units"
-                )
-                result.append(
-                    f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes"
-                )
+            result = [
+                f"Path: {path_str}",
+                f"Total Distance: {round(path.total_distance, PRECISION_DECIMAL)} units",
+                f"Total Travel Time: {round(path.total_travel_time, PRECISION_DECIMAL)} minutes"
+            ]
 
             return "\n".join(result)
 

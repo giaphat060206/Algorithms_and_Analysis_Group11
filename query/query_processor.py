@@ -151,7 +151,7 @@ class QueryProcessor:
         if distance_path is None and time_path is None:
             return {
                 'valid': True,
-                'error': "No path found: The destination is unreachable with the given constraints.",
+                'error': "The destination is unreachable with the given constraints.",
                 'distance_path': None,
                 'time_path': None,
                 'original_distance_path': original_distance_path,
