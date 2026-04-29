@@ -69,6 +69,27 @@ AVAILABLE GRAPH FILES:
 - data/graphs/graph_4900.txt    # 5,000 nodes (large)
 - data/graphs/graph_10000.txt   # 10,000 nodes (very large)
 
+CUSTOM GRAPH SIZE OPTIONS:
+If you want a graph with a different size, there are two ways to do it:
+
+1. Change the default graph size used by interactive mode
+   - Edit `utils/constants.py`
+   - Update `DEFAULT_NUM_NODES`
+   - Use a perfect square value such as 100, 961, 4900, 10000, or any other square number
+   - Example:
+     `DEFAULT_NUM_NODES = 10000`
+
+2. Add a new benchmark graph size
+   - Edit `data/generate_benchmarks.py`
+   - Add your new size to `BENCHMARK_SIZES`
+   - Make sure the new value is a perfect square
+   - Example:
+     `(40000, "Extra Large (stress testing)")`
+
+Important note:
+- The graph generator only accepts perfect square node counts because it builds a square grid
+- If you use 40000 nodes, the grid becomes 200×200
+
 EXAMPLES:
 $ python main.py                              # Interactive with generated 4900-node graph
 $ python main.py --batch                      # Batch mode with generated graph
