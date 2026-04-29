@@ -28,7 +28,7 @@ def extract_metadata(filename):
     base = os.path.splitext(os.path.basename(filename))[0]
     meta = {"name": base}
     # Detect graph size
-    for size in [100, 1000, 5000, 10000]:
+    for size in [10000, 5000, 1000, 100]:
         if str(size) in base:
             meta["graph_size"] = size
             break

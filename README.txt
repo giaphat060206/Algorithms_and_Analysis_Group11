@@ -108,16 +108,27 @@ Edges to avoid [Example: (5,10),(20,25)] or leave blank: (50,51)
 --------------------------------------------------------------------------------
 BATCH MODE (data/queries.txt):
 
-To run many queries at once, edit data/queries.txt. Each line should be a 
-JSON object representing one query.
+To run many queries at once, edit data/queries.txt. The file uses a pipe-delimited
+format and may include comment or section header lines.
 
 FORMAT:
-{"source": 1, "destination": 10, "hour": 8, "avoid_nodes": [5,6], "avoid_edges": [[10,11]]}
+source destination [hour] | avoid_nodes | avoid_edges
 
 EXAMPLE queries.txt:
-{"source": 1, "destination": 10, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
-{"source": 10, "destination": 50, "hour": 17, "avoid_nodes": [25], "avoid_edges": []}
-{"source": 100, "destination": 200, "hour": 2, "avoid_nodes": [], "avoid_edges": [[150,151]]}
+# Format:
+# source destination | avoid_nodes | avoid_edges
+
+1. Basic query (no constraints)
+1 2 | |
+
+2. Avoid one node
+1 4 | 3 |
+
+3. Avoid one edge
+1 6 | | (2,3)
+
+4. Avoid both nodes and edges
+2 5 | 3,4 | (2,3),(4,5)
 
 ================================================================================
 4. OUTPUT DESCRIPTION
@@ -214,6 +225,9 @@ PATHFINDING ALGORITHMS:
 - Distance-optimized version (minimizes total distance)
 - Time-optimized version (minimizes realistic travel time)
 - Both use accumulated hour model for realism
+- `QueryProcessor.process_query(query, include_original=False)` skips baseline path
+  computation unless comparison output is needed. Set `include_original=True` to
+  populate `original_distance_path` and `original_time_path`.
 Note: `QueryProcessor.process_query(query, include_original=False)` does not compute
 unconstrained baseline paths by default to avoid extra work; set `include_original=True`
 when you want `original_distance_path` and `original_time_path` returned for comparison.

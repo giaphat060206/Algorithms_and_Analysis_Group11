@@ -3,7 +3,19 @@ Input/Output handling utilities
 """
 
 import os
-from utils.constants import *
+import re
+from utils.constants import (
+    ERROR_FILE_READ,
+    ERROR_FILE_WRITE,
+    ERROR_INVALID_INPUT,
+    LIST_SEPARATOR,
+    NO_PATH_MESSAGE,
+    PATH_SEPARATOR,
+    PRECISION_DECIMAL,
+    QUERY_FILE,
+    QUERY_SEPARATOR,
+    RESULT_FILE,
+)
 from query.query import Query
 
 
@@ -152,7 +164,7 @@ class IOHandler:
                 for line_num, line in enumerate(file, start=1):
                     line = line.strip()
 
-                    if not line or line.startswith("#"):
+                    if not line or line.startswith("#") or re.match(r"^\d+\.\s", line):
                         continue
 
                     try:
@@ -237,7 +249,9 @@ class IOHandler:
     @staticmethod
     def write_result_to_file(path, filepath=RESULT_FILE):
         try:
-            os.makedirs(os.path.dirname(filepath), exist_ok=True)
+            directory = os.path.dirname(filepath)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
 
             with open(filepath, "a") as f:
                 f.write(IOHandler.format_result(path) + "\n")

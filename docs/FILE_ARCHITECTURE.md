@@ -264,15 +264,16 @@ if not is_valid:
 **Purpose:** Coordinate query validation, pathfinding, and result collection.
 
 **Key Methods:**
-- `process_query(query)` 
- - `process_query(query, include_original=False)` — Validate and find paths. Set `include_original=True` to compute unconstrained baseline `original_distance_path`/`original_time_path` used for comparison (disabled by default for performance).
+- `process_query(query, include_original=False)`
   - Validates query against graph
   - Calls PathFinder for both paths
+  - Optionally computes unconstrained baseline paths when `include_original=True`
   - Returns result dictionary with keys:
     - `'valid'` (bool)
     - `'error'` (str, empty if valid)
     - `'distance_path'` (Path or None)
     - `'time_path'` (Path or None)
+    - `'original_distance_path'` / `'original_time_path'` when comparison data is requested
 
 - `process_batch_queries(queries)`
   - Process multiple queries at once

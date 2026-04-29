@@ -98,14 +98,16 @@ class QueryProcessor:
         # 5. Analyze which avoided items were in the original paths
         avoided_nodes_in_path = []
         avoided_edges_in_path = []
-        avoided_nodes_not_in_path = list(query.avoid_nodes)
-        avoided_edges_not_in_path = list(query.avoid_edges)
+        avoided_nodes_not_in_path = []
+        avoided_edges_not_in_path = []
         distance_avoided_nodes_in_path = []
         distance_avoided_edges_in_path = []
         time_avoided_nodes_in_path = []
         time_avoided_edges_in_path = []
 
-        if has_constraints and (original_distance_path or original_time_path):
+        if include_original and has_constraints and (original_distance_path or original_time_path):
+            avoided_nodes_not_in_path = list(query.avoid_nodes)
+            avoided_edges_not_in_path = list(query.avoid_edges)
             # Build per-route references for accurate route-specific highlighting,
             # and a combined reference for user-facing note messages.
             distance_nodes = set(original_distance_path.nodes) if original_distance_path else set()

@@ -5,11 +5,24 @@ import os
 import json
 import csv
 import statistics
+import glob
 
-RESULTS_JSON = "evaluation_results.json"
-OUTPUT_DIR = "evaluation/results/"
+RESULTS_DIR = "evaluation/results/"
+LEGACY_RESULTS_JSON = "evaluation_results.json"
+OUTPUT_DIR = RESULTS_DIR
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+
+def _find_latest_results_file():
+    candidates = sorted(glob.glob(os.path.join(RESULTS_DIR, "evaluation_results_*.json")))
+    if candidates:
+        return candidates[-1]
+    if os.path.exists(LEGACY_RESULTS_JSON):
+        return LEGACY_RESULTS_JSON
+    raise FileNotFoundError(
+        f"No evaluation results found in {RESULTS_DIR} or {LEGACY_RESULTS_JSON}"
+    )
 
 def flatten_scenarios(data):
     # Find all scenarios in the nested structure
@@ -53,12 +66,13 @@ def export_scenario_to_csv(scenario):
         writer.writerow(["num_queries", stats["num_queries"]])
 
 def main():
-    with open(RESULTS_JSON, "r") as f:
+    results_json = _find_latest_results_file()
+    with open(results_json, "r") as f:
         data = json.load(f)
     scenarios = flatten_scenarios(data)
     for scenario in scenarios:
         export_scenario_to_csv(scenario)
-    print(f"Exported {len(scenarios)} scenario CSVs to {OUTPUT_DIR}")
+    print(f"Exported {len(scenarios)} scenario CSVs to {OUTPUT_DIR} from {results_json}")
 
 if __name__ == "__main__":
     main()
