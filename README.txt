@@ -65,15 +65,15 @@ grid to ensure you have a road network to test on.
 
 AVAILABLE GRAPH FILES:
 - data/graphs/graph_100.txt     # 100 nodes (fast)
-- data/graphs/graph_1000.txt    # 1,000 nodes (medium)
-- data/graphs/graph_5000.txt    # 5,000 nodes (large)
+- data/graphs/graph_961.txt    # 1,000 nodes (medium)
+- data/graphs/graph_4900.txt    # 5,000 nodes (large)
 - data/graphs/graph_10000.txt   # 10,000 nodes (very large)
 
 EXAMPLES:
 $ python main.py                              # Interactive with generated 4900-node graph
 $ python main.py --batch                      # Batch mode with generated graph
 $ python main.py --graph data/graphs/graph_100.txt    # Interactive with 100-node graph
-$ python main.py --graph data/graphs/graph_5000.txt   # Interactive with 5000-node graph
+$ python main.py --graph data/graphs/graph_4900.txt   # Interactive with 4900-node graph
 
 ================================================================================
 3. INPUT FORMAT & PARAMETERS
@@ -351,8 +351,8 @@ SOLUTION:
 - Subsequent runs use cached graph
 - Use pre-generated graph files for faster startup:
   * python main.py --graph data/graphs/graph_100.txt (fastest)
-  * python main.py --graph data/graphs/graph_1000.txt (fast)
-  * python main.py --graph data/graphs/graph_5000.txt (medium)
+  * python main.py --graph data/graphs/graph_961.txt (fast)
+  * python main.py --graph data/graphs/graph_4900.txt (medium)
 
 ISSUE: Invalid node range errors
 SOLUTION: Check the displayed max_node_id (should be one less than node count)
