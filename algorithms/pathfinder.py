@@ -23,7 +23,7 @@ class PathFinder:
         """
         self.graph = graph
     
-    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None, hour=0, use_fixed_hour=False):
+    def dijkstra(self, source, destination, weight_fn, avoid_nodes=None, avoid_edges=None, hour=0, use_fixed_hour=False, time_sensitive=False):
         if avoid_nodes is None: 
             avoid_nodes = set()
 
@@ -31,7 +31,10 @@ class PathFinder:
             avoid_edges = set()
         
         # Initialize
-        distances = {source: 0} # Store the shortest distance from source to each node
+        # distances semantics:
+        # - If time_sensitive is False: distances stores cumulative "cost" as defined by weight_fn (e.g., distance)
+        # - If time_sensitive is True: distances stores cumulative travel time (in the same units as time arrays)
+        distances = {source: 0} # Store the shortest distance/travel-time from source to each node
         previous = {} # Store the previous node in the shortest path
         pq = MinHeap() # Priority queue to store nodes to visit
         pq.push(source, 0)
@@ -62,10 +65,27 @@ class PathFinder:
                 if (current_node, neighbor) in avoid_edges or (neighbor, current_node) in avoid_edges:
                     continue
                     
-                # weight_fn expects (distance, times) or similar based on how it's defined
                 edge_data = (distance, times)
-                weight = weight_fn(edge_data)
-                
+
+                # Determine weight depending on mode. For time-sensitive searches, the travel
+                # time for an edge depends on the arrival hour at the current node. We use the
+                # provided `hour` (starting hour) plus the cumulative travel time to current_node
+                # to compute the arrival hour and then look up the travel time from the edge's
+                # hourly times array.
+                if time_sensitive:
+                    if use_fixed_hour:
+                        arrival_index = int(hour) % 24
+                    else:
+                        arrival_index = int((hour + distances.get(current_node, 0)) % 24)
+
+                    # Safely clamp index
+                    arrival_index = max(0, min(23, arrival_index))
+
+                    weight = times[arrival_index]
+                else:
+                    # Non-time-sensitive: use provided weight function (e.g., distance)
+                    weight = weight_fn(edge_data)
+
                 # calculate the total cost from source to neighbor through current_node
                 new_dist = current_dist + weight
                 
@@ -93,35 +113,40 @@ class PathFinder:
         # 7. Calculate total distance and total travel time independently
         total_dist = 0
         total_time = 0
-        current_hour = hour  # Use the passed hour parameter as starting point
-        fixed_hour = hour if use_fixed_hour else None  # Set for time-optimized searches
-        
-        for i in range(len(path_sequence) - 1):
-            u = path_sequence[i]
-            v = path_sequence[i+1]
-            
-            # Get edge data between u and v
-            edge_data = self.graph.get_edge_data(u, v) 
-            
-            # Assume edge_data is a tuple (distance, time_array)
-            dist = edge_data[0]
-            time_array = edge_data[1]
-            
-            # Match the travel-time calculation to the optimization model.
-            # For time-optimized searches, use the same fixed requested hour
-            # for every leg. Otherwise preserve the existing accumulated-hour behavior.
-            if fixed_hour is not None:
-                travel_time = time_array[fixed_hour]
-            else:
-                travel_time = time_array[int(current_hour) % 24]
-            
-            total_dist += dist
-            total_time += travel_time
-            
-            # Update current hour for next leg (accumulate travel time)
-            # Only accumulate when using the accumulated-hour model
-            if fixed_hour is None:
-                current_hour += travel_time
+
+        # If we ran a time-sensitive search, the distances[destination] already represents
+        # the cumulative travel time to reach the destination. Otherwise we must compute the
+        # total travel time by simulating accumulation across edges (using the starting hour).
+        if time_sensitive and destination in distances:
+            total_time = distances[destination]
+            # Compute total distance by summing edge distances along path
+            for i in range(len(path_sequence) - 1):
+                u = path_sequence[i]
+                v = path_sequence[i+1]
+                edge_data = self.graph.get_edge_data(u, v)
+                total_dist += edge_data[0]
+        else:
+            # Non-time-sensitive path: simulate accumulated-hour model to compute total_time
+            current_hour = hour  # Use the passed hour parameter as starting point
+            fixed_hour = hour if use_fixed_hour else None  # Set for time-optimized searches
+
+            for i in range(len(path_sequence) - 1):
+                u = path_sequence[i]
+                v = path_sequence[i+1]
+                edge_data = self.graph.get_edge_data(u, v)
+                dist = edge_data[0]
+                time_array = edge_data[1]
+
+                if fixed_hour is not None:
+                    travel_time = time_array[fixed_hour]
+                else:
+                    travel_time = time_array[int(current_hour) % 24]
+
+                total_dist += dist
+                total_time += travel_time
+
+                if fixed_hour is None:
+                    current_hour += travel_time
 
         # 8. Return Path object
         return Path(
@@ -197,7 +222,9 @@ class PathFinder:
         # This optimizes for the fastest route considering traffic changes as time progresses
         weight_fn = lambda edge_data: edge_data[1][safe_hour]
         # use_fixed_hour=False: Enables accumulated hour calculation for realistic time estimates
-        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour=safe_hour, use_fixed_hour=False)
+        # time_sensitive=True ensures the dijkstra uses arrival-time lookups rather than
+        # a static per-edge lookup at the start hour.
+        path = self.dijkstra(source, destination, weight_fn, avoid_nodes, avoid_edges, hour=safe_hour, use_fixed_hour=False, time_sensitive=True)
 
         # 4. Post-processing
         if path:

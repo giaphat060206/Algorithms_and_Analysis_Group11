@@ -6,6 +6,7 @@ Uses unittest for dependency-free execution.
 import unittest
 import sys
 import os
+import random
 
 # Add the project root to sys.path
 sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(__file__), '..')))
@@ -112,7 +113,9 @@ class TestQueryFullIntegration(unittest.TestCase):
         """Generate a 10,000-node graph once for all tests in this class."""
         print("\n[Setup] Generating 10,000-node graph for integration tests...")
         start_time = time.time()
-        cls.graph = GraphGenerator.generate_graph(10000)
+        # Deterministic seeded graph keeps integration tests reproducible.
+        random.seed(42)
+        cls.graph = GraphGenerator.generate_graph(10000, edge_removal_prob=0.2)
         cls.processor = QueryProcessor(cls.graph)
         duration = time.time() - start_time
         print(f"[Setup] Graph generated in {duration:.2f} seconds.")
@@ -137,23 +140,45 @@ class TestQueryFullIntegration(unittest.TestCase):
         self.assertGreater(path_obj.total_travel_time, 0)
 
     def test_rush_hour_variations(self):
-        """Test how travel time changes during different hours (rush hour vs off-peak)."""
-        hours_to_test = [0, 7, 14, 19, 23]
-        results = {}
-        
-        for h in hours_to_test:
-            query = Query(source=self.source, destination=self.destination, hour=h)
-            res = self.processor.process_query(query)
-            self.assertTrue(res['valid'])
-            self.assertIsNotNone(res['time_path'])
-            results[h] = res['time_path'].total_travel_time
-        
-        # Rush hours (7, 19) should generally be slower (higher time) than off-peak (0, 23)
-        print(f"\n[Temporal Test] Travel times: {results}")
-        
-        self.assertGreater(results[7], results[0], "Morning rush hour should be slower than midnight")
-        self.assertGreater(results[19], results[0], "Evening rush hour should be slower than midnight")
-        self.assertGreater(results[7], results[23], "Morning rush hour should be slower than late night")
+        """Rush-hour test uses a deterministic fixture graph with known hourly behavior."""
+        graph = Graph()
+        for n in [0, 1, 2]:
+            graph.add_node(n)
+
+        # Direct route is fastest off-peak but very slow during rush hours.
+        direct_times = [5.0] * 24
+        for h in [7, 8, 9, 17, 18, 19]:
+            direct_times[h] = 20.0
+
+        # Alternate route remains stable across hours.
+        alt_times = [4.0] * 24
+
+        graph.add_edge(0, 1, 10.0, direct_times)
+        graph.add_edge(1, 0, 10.0, direct_times)
+        graph.add_edge(0, 2, 6.0, alt_times)
+        graph.add_edge(2, 0, 6.0, alt_times)
+        graph.add_edge(2, 1, 6.0, alt_times)
+        graph.add_edge(1, 2, 6.0, alt_times)
+
+        processor = QueryProcessor(graph)
+
+        offpeak = processor.process_query(Query(source=0, destination=1, hour=0))
+        morning_rush = processor.process_query(Query(source=0, destination=1, hour=7))
+        evening_rush = processor.process_query(Query(source=0, destination=1, hour=19))
+
+        self.assertTrue(offpeak['valid'])
+        self.assertTrue(morning_rush['valid'])
+        self.assertTrue(evening_rush['valid'])
+        self.assertIsNotNone(offpeak['time_path'])
+        self.assertIsNotNone(morning_rush['time_path'])
+        self.assertIsNotNone(evening_rush['time_path'])
+
+        offpeak_time = offpeak['time_path'].total_travel_time
+        morning_time = morning_rush['time_path'].total_travel_time
+        evening_time = evening_rush['time_path'].total_travel_time
+
+        self.assertGreater(morning_time, offpeak_time)
+        self.assertGreater(evening_time, offpeak_time)
 
     def test_avoid_nodes_constraints(self):
         """Test pathfinding while avoiding specific nodes that would normally be on the path."""

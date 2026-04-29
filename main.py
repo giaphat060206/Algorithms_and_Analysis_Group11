@@ -83,8 +83,9 @@ def interactive_mode(query_processor):
                 query_dict['avoid_edges']
             )
             
-            # Process query
-            result = query_processor.process_query(query)
+            # Process query (compute original baselines only if user supplied constraints)
+            include_original = bool(query.avoid_nodes) or bool(query.avoid_edges)
+            result = query_processor.process_query(query, include_original=include_original)
             
             # Display result
             print("\n" + "="*80)
@@ -181,7 +182,11 @@ def batch_mode(query_processor):
         print("No valid queries found.")
         return
 
-    results = query_processor.process_batch_queries(queries)
+    # Process each query and request original baselines per-query when constraints exist
+    results = []
+    for q in queries:
+        include_original = bool(q.avoid_nodes) or bool(q.avoid_edges)
+        results.append(query_processor.process_query(q, include_original=include_original))
 
     print(f"Processed {len(results)} queries\n")
     print("=" * 80)

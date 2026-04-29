@@ -24,10 +24,6 @@ class Query:
             hour: Hour of day (0-23) for travel time calculations (default: 0)
             avoid_nodes: Set of node IDs to avoid (optional)
             avoid_edges: Set of edge tuples (from, to) to avoid (optional)
-        
-        TODO: Store all parameters as instance attributes.
-              Clamp hour to 0-23 range.
-              Initialize avoid_nodes and avoid_edges to empty sets if None.
         """
         # cast all parameters to the correct type
         self.source = int(source)

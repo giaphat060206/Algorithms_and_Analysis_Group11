@@ -43,6 +43,7 @@ class GraphGenerator:
             edge_removal_prob = GRID_EDGE_REMOVAL_PROB
         if highway_prob is None:
             highway_prob = GRID_HIGHWAY_PROB
+        # (no global seed) allow RNG to vary per run for natural graphs
         
         # Calculate grid size from node count
         grid_size = int(math.sqrt(num_nodes))

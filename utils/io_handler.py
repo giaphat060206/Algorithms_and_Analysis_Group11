@@ -57,7 +57,7 @@ class IOHandler:
         
         # 3. Prompt for hour
         while True:
-            hour_input = input("Hour (0-23) [Example: 8, Default: 0]: ").strip()
+            hour_input = input("Hour (0-23) [Example: 8] (Default to 0 when leave blank): ").strip()
             if hour_input.lower() in ['quit', 'exit']:
                 return None
             if not hour_input:

@@ -204,7 +204,7 @@ Query 2:
 GRAPH GENERATION:
 - Generates 4900-node grid graph (70×70 perfect square)
 - Simulates realistic road network with:
-  * 40% edge removal probability (creates sparse areas)
+  * 25% edge removal probability (creates sparse areas)
   * 15% highway probability (faster roads)
 - Each edge has distance and 24 hourly travel times
 - Hourly times vary to simulate rush hour effects
@@ -214,6 +214,9 @@ PATHFINDING ALGORITHMS:
 - Distance-optimized version (minimizes total distance)
 - Time-optimized version (minimizes realistic travel time)
 - Both use accumulated hour model for realism
+Note: `QueryProcessor.process_query(query, include_original=False)` does not compute
+unconstrained baseline paths by default to avoid extra work; set `include_original=True`
+when you want `original_distance_path` and `original_time_path` returned for comparison.
 
 CONSTRAINTS:
 - Avoid specific nodes (blocks all paths through that node)

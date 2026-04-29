@@ -1,7 +1,7 @@
 Sample Graph Data
 ==================
 
-TODO: This file can be used to store sample map data in a readable format
+This file can be used to store sample map data in a readable format.
 
 Format example:
 NODES:

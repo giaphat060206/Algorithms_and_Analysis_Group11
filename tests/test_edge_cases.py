@@ -258,9 +258,12 @@ if __name__ == "__main__":
         test_parse_query_line_malformed
     ]
     
+    import traceback
+
     for test in test_functions:
         try:
             test()
-            print(f"✔ {test.__name__}")
-        except Exception as e:
-            print(f"❌ {test.__name__}: {e}")
+            print(f"PASS {test.__name__}")
+        except Exception:
+            print(f"FAIL {test.__name__}")
+            traceback.print_exc()
