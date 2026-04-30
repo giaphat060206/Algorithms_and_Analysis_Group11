@@ -65,9 +65,9 @@ grid to ensure you have a road network to test on.
 
 AVAILABLE GRAPH FILES:
 - data/graphs/graph_100.txt     # 100 nodes (fast)
-- data/graphs/graph_961.txt    # 1,000 nodes (medium)
-- data/graphs/graph_4900.txt    # 5,000 nodes (large)
-- data/graphs/graph_10000.txt   # 10,000 nodes (very large)
+- data/graphs/graph_961.txt    # 961 nodes (medium; 31×31 grid)
+- data/graphs/graph_4900.txt    # 4,900 nodes (large; 70×70 grid)
+- data/graphs/graph_10000.txt   # 10,000 nodes (very large; 100×100 grid)
 
 CUSTOM GRAPH SIZE OPTIONS:
 If you want a graph with a different size, there are two ways to do it:
@@ -280,7 +280,7 @@ PERFORMANCE:
 UNIT TESTS:
 - Run: python -m pytest tests/
 - Or: python tests/test_algorithms.py
-- 22 comprehensive tests covering:
+ - 57 comprehensive tests covering:
   * Basic pathfinding
   * Constraint handling
   * Edge cases
@@ -379,6 +379,7 @@ SOLUTION:
   * python main.py --graph data/graphs/graph_100.txt (fastest)
   * python main.py --graph data/graphs/graph_961.txt (fast)
   * python main.py --graph data/graphs/graph_4900.txt (medium)
+  * python main.py --graph data/graphs/graph_10000.txt (longest)
 
 ISSUE: Invalid node range errors
 SOLUTION: Check the displayed max_node_id (should be one less than node count)
