@@ -331,6 +331,7 @@ core/
   └── path.py - Path representation
 data/
   ├── graph_generator.py - Graph generation
+  ├── generate_benchmarks.py - Script for graph generation
   ├── data_loader.py - Graph I/O
   └── queries.txt - Sample batch queries
 query/
