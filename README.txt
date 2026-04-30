@@ -88,7 +88,11 @@ If you want a graph with a different size, there are two ways to do it:
 
 Important note:
 - The graph generator only accepts perfect square node counts because it builds a square grid
-- If you use 40000 nodes, the grid becomes 200×200
+- If you want the graph to be in a more readable format with indent, go to generate_benchmarks.py, at line 106, change the indent to 2: 
+```
+DataLoader.save_graph(graph, filepath, indent=None) # change from "None" to 2
+```
+
 
 EXAMPLES:
 $ python main.py                              # Interactive with generated 4900-node graph
