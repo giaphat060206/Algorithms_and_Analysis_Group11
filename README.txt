@@ -278,13 +278,19 @@ PERFORMANCE:
 ================================================================================
 
 UNIT TESTS:
-- Run: python -m pytest tests/
-- Or: python tests/test_algorithms.py
+- Install pytest package with 
+$ pip install pytest
+- Run: 
+$ python -m pytest tests/
  - 57 comprehensive tests covering:
   * Basic pathfinding
   * Constraint handling
   * Edge cases
   * Hour variations
+- Or if you want to test individual file (for example, test_algorithms.py):
+$ python -m pytest tests/<test_file.py>
+- For example, with test_algorithms.py:
+$ python -m pytest tests/test_algorithms.py
 
 PERFORMANCE EVALUATION:
 - Run: python evaluation/evaluation_runner.py
@@ -335,18 +341,31 @@ data/
   ├── data_loader.py - Graph I/O
   └── queries.txt - Sample batch queries
 query/
+  ├── __init__.py - Package marker
   ├── query.py - Query representation
-  └── query_processor.py - Query processing
+  ├── query_processor.py - Query processing
+  └── test_cases.py - Scenario definitions for examples and evaluation
 utils/
   ├── constants.py - Configuration
   ├── helpers.py - MinHeap implementation
   └── io_handler.py - I/O & formatting
 evaluation/
+  ├── __init__.py - Package marker
+  ├── analyze_results.py - Result analysis
   ├── evaluation_runner.py - Benchmarking
-  └── performance_tester.py - Performance measurement
+  ├── export_results_to_csv.py - CSV export helper
+  ├── performance_tester.py - Performance measurement
+  └── test_cases.py - Scenario definitions for evaluation scripts
 tests/
+  ├── __init__.py - Package marker
   ├── test_algorithms.py - Unit tests (22 tests)
-  └── test_queries.py - Query tests
+  ├── test_edge_cases.py - Integration and edge case tests
+  ├── test_evaluation.py - Evaluation runner script
+  ├── test_examples.py - Example usage script
+  ├── test_graph.py - Graph data structure tests
+  ├── test_quick.py - Quick evaluation script
+  ├── test_queries.py - Query tests
+  └── test_time_dependent.py - Time-dependent pathfinding test
 main.py - Entry point
 README.txt - This file
 
@@ -355,14 +374,6 @@ README.txt - This file
 ================================================================================
 
 Link: [INSERT ONEDRIVE/YOUTUBE LINK HERE]
-
-The demo video shows:
-1. Environment setup and program launch
-2. Running queries in interactive mode
-3. Example queries with different hours and constraints
-4. Batch mode execution
-5. Performance evaluation results
-6. All group members appear in the video
 
 ================================================================================
 10. TROUBLESHOOTING
