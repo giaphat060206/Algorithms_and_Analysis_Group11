@@ -76,7 +76,7 @@ class PathFinder:
                     if use_fixed_hour:
                         arrival_index = int(hour) % 24
                     else:
-                        arrival_index = int((hour + distances.get(current_node, 0)) % 24)
+                        arrival_index = int((hour + distances.get(current_node, 0) / 60.0) % 24)
 
                     # Safely clamp index
                     arrival_index = max(0, min(23, arrival_index))
