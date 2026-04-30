@@ -127,7 +127,7 @@ class GraphGenerator:
                     neighbor_id = GraphGenerator._grid_to_node_id(neighbor_row, neighbor_col, grid_size)
                     
                     # Only add edge if we haven't already (avoid duplicates in undirected graph)
-                    # Add edge only from node_id to neighbor_id (will add reverse later)
+                    # Add edge only from node_id to neighbor_id
                     if node_id < neighbor_id:
                         # Randomly decide to remove this edge
                         if random.random() > edge_removal_prob:
