@@ -146,7 +146,8 @@ class PathFinder:
                 total_time += travel_time
 
                 if fixed_hour is None:
-                    current_hour += travel_time
+                    # Travel time is stored in minutes, so advance the clock in hours.
+                    current_hour += travel_time / 60.0
 
         # 8. Return Path object
         return Path(
