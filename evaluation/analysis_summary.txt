@@ -1,6 +1,6 @@
 Empirical Time Complexity (avg ms/query):
-  Graph size 100: 96.71 ms
   Graph size 5000: 51.15 ms
+  Graph size 10000: 96.71 ms
 
 Constraint Overhead:
   With constraints: 5.33 ms
