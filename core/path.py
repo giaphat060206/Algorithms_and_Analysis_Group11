@@ -17,10 +17,11 @@ class Path:
             total_distance: Sum of edge distances along the path
             total_travel_time: Sum of edge travel times along the path
             optimization_type: "distance" or "time" (indicates optimization criterion)
-        
-        TODO: Store all parameters as instance attributes
         """
-        pass
+        self.nodes = nodes
+        self.total_distance = total_distance
+        self.total_travel_time = total_travel_time
+        self.optimization_type = optimization_type
     
     def get_node_sequence(self):
         """
@@ -28,32 +29,24 @@ class Path:
         
         Returns:
             List of node IDs from source to destination
-        
-        TODO: Return the nodes list
         """
-        pass
+        return self.nodes
     
     def __repr__(self):
-        """Detailed representation.
-        
-        TODO: Return a string like:
-              Path(nodes=[...], distance=X.XX, time=Y.YY, type=...)
         """
-        pass
+        Detailed representation.
+        """
+        return f"Path(nodes={self.nodes}, distance={self.total_distance:.2f}, time={self.total_travel_time:.2f}, type={self.optimization_type})"
     
     def __str__(self):
-        """Human-readable format for display.
-        
-        TODO: Return formatted string:
-              Route: 1 → 5 → 9
-              Distance: 42.50
-              Travel Time: 65.00
         """
-        pass
+        Human-readable format for display.
+        """
+        route_str = " → ".join(str(node) for node in self.nodes)
+        return f"Route: {route_str}\nDistance: {self.total_distance:.2f}\nTravel Time: {self.total_travel_time:.2f}"
     
     def __bool__(self):
-        """A path is truthy if it has nodes.
-        
-        TODO: Return True if path has nodes, False otherwise
         """
-        pass
+        A path is truthy if it has nodes.
+        """
+        return len(self.nodes) > 0

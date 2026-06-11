@@ -1,0 +1,29 @@
+# Format:
+# source destination | avoid_nodes | avoid_edges
+
+1. Basic query (no constraints)
+1 2 | |
+
+2. Avoid one node
+1 4 | 3 |
+
+3. Avoid multiple nodes
+1 6 | 3,4,5 |
+
+4. Avoid one edge
+1 6 | | (2,3)
+
+5. Avoid multiple edges
+1 7 | | (1,2),(2,4)
+
+6. Avoid both nodes and edges
+2 5 | 3,4 | (2,3),(4,5)
+
+7. Source equals destination (edge case)
+1 1 | |
+
+8. Node that might disconnect path
+1 8 | 7 |
+
+9. Complex constraints
+3 7 | 1,2 | (3,4),(4,5),(5,6)

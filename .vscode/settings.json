@@ -1,0 +1,5 @@
+{
+  "workbench.browser.enableChatTools": true,
+  "boot-java.highlight-copilot-codelens.on": true,
+  "python.analysis.aiHoverSummaries": true
+}
