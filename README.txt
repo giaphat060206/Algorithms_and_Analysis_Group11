@@ -373,7 +373,7 @@ README.txt - This file
 9. DEMO VIDEO
 ================================================================================
 
-Link: [INSERT ONEDRIVE/YOUTUBE LINK HERE]
+Link: https://rmiteduau-my.sharepoint.com/:v:/g/personal/s4106116_rmit_edu_vn/IQB7iy8kSChMQacjCYJNH4MDAcgyZIbVBmFHTfUpW0PIC8Y?e=PanVwd
 
 ================================================================================
 10. TROUBLESHOOTING

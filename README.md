@@ -16,7 +16,7 @@ Both paths use an **accumulated hour model**, so travel time affects the hour us
 ## Requirements
 
 - Python 3.7 or higher
-- No external libraries required
+- No external libraries required (all built-in)
 - Windows, Linux, and macOS supported
 
 ## Quick Start
@@ -25,15 +25,27 @@ Both paths use an **accumulated hour model**, so travel time affects the hour us
 python main.py
 ```
 
-This starts interactive mode with a generated 4900-node graph.
+This starts interactive mode with a generated 4,900-node graph. No additional setup required — all code is self-contained.
 
-### Other launch options
+### Other Launch Options
 
 ```bash
-python main.py --batch
-python main.py --graph data/graphs/graph_100.txt
-python main.py --graph data/graphs/graph_5000.txt
+python main.py --batch                                    # Batch mode from data/queries.txt
+python main.py --graph data/graphs/graph_100.txt          # Interactive with 100-node graph
+python main.py --graph data/graphs/graph_961.txt          # Interactive with 961-node graph (31×31)
+python main.py --graph data/graphs/graph_4900.txt         # Interactive with 4,900-node graph (70×70)
+python main.py --graph data/graphs/graph_10000.txt        # Interactive with 10,000-node graph (100×100)
 ```
+
+### Custom Graph Size
+
+To use a different graph size:
+
+1. **Change the default size** — Edit `utils/constants.py` and update `DEFAULT_NUM_NODES` to a perfect square (e.g., `100`, `961`, `4900`, `10000`).
+
+2. **Add a new benchmark size** — Edit `data/generate_benchmarks.py` and add your size to `BENCHMARK_SIZES` (must be a perfect square).
+
+> **Note:** The graph generator only accepts perfect square node counts because it builds a square grid.
 
 ## Modes
 
@@ -65,21 +77,40 @@ Edges to avoid (unlimited, e.g., (5,10) or (5,10),(20,25), or leave blank): (50,
 
 ### Batch Mode
 
-Batch mode reads queries from `data/queries.txt`.
+Batch mode reads queries from `data/queries.txt`. The file uses a pipe-delimited format.
 
 Example query format:
 
-```json
-{"source": 1, "destination": 10, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
+```
+source destination | avoid_nodes | avoid_edges
 ```
 
 Each query may include:
+- `source` and `destination` (required)
+- `hour` (optional, appended to source line: `source destination hour | avoid_nodes | avoid_edges`)
+- `avoid_nodes` (comma-separated node IDs, or leave blank)
+- `avoid_edges` (comma-separated `(from,to)` pairs, or leave blank)
 
-- `source`
-- `destination`
-- `hour`
-- `avoid_nodes`
-- `avoid_edges`
+Example `queries.txt`:
+```
+# Basic query (no constraints)
+1 2 | |
+
+# Avoid one node
+1 4 | 3 |
+
+# Avoid multiple nodes
+1 6 | 3,4,5 |
+
+# Avoid one edge
+1 6 | | (2,3)
+
+# Avoid both nodes and edges
+2 5 | 3,4 | (2,3),(4,5)
+
+# Source equals destination (edge case)
+1 1 | |
+```
 
 ## Output
 
@@ -101,88 +132,187 @@ Total Distance: 612.30 units
 Total Travel Time: 78.50 minutes
 ```
 
+### Output Fields Explained
+
+| Field | Description |
+|---|---|
+| **Optimization** | Which metric was optimized (Distance or Time) |
+| **Hour Model** | How hours are calculated — Accumulated means hour changes as you travel (realistic) |
+| **Path** | Sequence of nodes from source to destination |
+| **Total Distance** | Sum of all edge distances (units) |
+| **Total Travel Time** | Sum of all edge travel times (minutes) |
+
 ## Edge Cases
 
 - If `source == destination`, the result is a single-node path with `0` distance and `0` time.
-- If no path exists, the program reports that the destination is unreachable.
+- If no path exists, the program reports that the destination is unreachable (may happen with blocking constraints or a disconnected graph).
 - Invalid node, hour, or constraint values trigger an error and a retry prompt.
+
+### Batch Mode Output Example
+
+```text
+========================================================================
+Query 1:
+  Shortest Distance Path (minimizes distance):
+  Optimization: Distance
+  Path: 1 -> 2 -> 3
+  Total Distance: 100.50 units
+  Total Travel Time: 45.00 minutes
+
+  Fastest Time Path (minimizes realistic travel time):
+  Optimization: Time
+  Path: 1 -> 5 -> 3
+  Total Distance: 120.00 units
+  Total Travel Time: 40.00 minutes
+------------------------------------------------------------------------
+========================================================================
+```
 
 ## Features
 
-- 4900-node grid graph generation (`70 x 70`)
-- Sparse road network simulation with edge removal
-- Highway-style faster roads
-- Distance and time optimization with Dijkstra's algorithm
-- Node avoidance and edge avoidance
-- Hourly travel-time variation to simulate rush hour behavior
-- Support for graphs up to 10,000 nodes
+### Graph Generation
+- Generates 4,900-node grid graph (`70 × 70` perfect square)
+- Simulates realistic road network with:
+  - 25% edge removal probability (creates sparse areas)
+  - 15% highway probability (faster roads)
+- Each edge has distance and 24 hourly travel times
+- Hourly times vary to simulate rush hour effects
+- Supports graphs up to 10,000 nodes
+
+### Pathfinding Algorithms
+- Dijkstra's algorithm with flexible weight functions
+- Distance-optimized version (minimizes total distance)
+- Time-optimized version (minimizes realistic travel time)
+- Both use accumulated hour model for realism
+- `QueryProcessor.process_query(query, include_original=False)` skips baseline path computation unless comparison output is needed. Set `include_original=True` to populate `original_distance_path` and `original_time_path`.
+
+### Constraints
+- Avoid specific nodes (blocks all paths through that node)
+- Avoid specific edges (blocks individual roads)
+- Unlimited number of constraints supported
+- Gracefully handles infeasible constraints
+
+### Dynamic Validation
+- Shows actual node ID ranges in prompts
+- Validates input before processing
+- Prevents invalid node/hour values
 
 ## Testing and Evaluation
 
-Run the test suite:
+Install the test dependency:
+
+```bash
+pip install pytest
+```
+
+Run the full test suite:
 
 ```bash
 python -m pytest tests/
 ```
 
-Or run the evaluation pipeline:
+Run individual test files:
+
+```bash
+python -m pytest tests/test_algorithms.py
+python -m pytest tests/test_queries.py
+```
+
+The test suite includes 57+ comprehensive tests covering:
+- Basic pathfinding
+- Constraint handling
+- Edge cases
+- Hour variations
+
+### Performance Evaluation
+
+Run the evaluation pipeline:
 
 ```bash
 python evaluation/evaluation_runner.py
 ```
 
-Expected evaluation outputs:
+This tests the system across multiple scenarios:
+- Small graphs (100 nodes)
+- Medium graphs (1,000 nodes)
+- Large graphs (5,000–10,000 nodes)
 
-- `evaluation_results.json`
-- `evaluation_report.txt`
+Expected outputs:
+- `evaluation/results/evaluation_results_*.json`
+- `evaluation/results/evaluation_report_*.txt`
 
 ## Project Structure
 
 ```text
 algorithms/
-  pathfinder.py
+  └── pathfinder.py          # Dijkstra implementation
 core/
-  graph.py
-  path.py
+  ├── graph.py               # Graph data structure
+  └── path.py                # Path representation
 data/
-  graph_generator.py
-  data_loader.py
-  queries.txt
+  ├── graph_generator.py     # Graph generation
+  ├── generate_benchmarks.py # Script for graph generation
+  ├── data_loader.py         # Graph I/O
+  └── queries.txt            # Sample batch queries
+docs/
+  ├── FILE_ARCHITECTURE.md
+  ├── PROJECT_TIMELINE.md
+  └── QUERY_FORMAT.md
 query/
-  query.py
-  query_processor.py
+  ├── query.py               # Query representation
+  ├── query_processor.py     # Query processing
+  └── test_cases.py          # Scenario definitions
 utils/
-  constants.py
-  helpers.py
-  io_handler.py
+  ├── constants.py           # Configuration
+  ├── helpers.py             # MinHeap implementation
+  └── io_handler.py          # I/O & formatting
 evaluation/
-  evaluation_runner.py
-  performance_tester.py
+  ├── analyze_results.py     # Result analysis
+  ├── evaluation_runner.py   # Benchmarking
+  ├── export_results_to_csv.py
+  ├── performance_tester.py  # Performance measurement
+  ├── test_cases.py          # Scenario definitions
+  └── results/               # Generated reports and CSVs
 tests/
-  test_algorithms.py
-  test_queries.py
-main.py
+  ├── test_algorithms.py     # Unit tests
+  ├── test_edge_cases.py     # Integration & edge case tests
+  ├── test_evaluation.py
+  ├── test_examples.py
+  ├── test_graph.py
+  ├── test_quick.py
+  ├── test_queries.py        # Query tests
+  └── test_time_dependent.py # Time-dependent pathfinding tests
+main.py                       # Entry point
 ```
 
 ## Technical Notes
 
-- Graph representation: adjacency list
-- Pathfinding: Dijkstra's algorithm
-- Time complexity: `O((V + E) log V)` with a min-heap
-- Space complexity: `O(V)`
-- Hour model: accumulated and wrapped with modulo `24`
+### Data Structures
+- **Graph**: Adjacency list representation — dict of `node_id → list of neighbors`, each neighbor: `(neighbor_id, distance, [hourly_times])`
+- **Priority Queue**: Custom MinHeap implementation used by Dijkstra's algorithm
+- **Path**: Object containing nodes, distance, time, and optimization type
+
+### Algorithms
+- **Dijkstra's Algorithm** with parameterized weight function for distance vs time
+- Time complexity: $O((V + E) \log V)$ with MinHeap
+- Space complexity: $O(V)$
+
+### Hour Model
+- **Accumulated Hours** (both paths): Start at query hour, hours update as you travel
+- Hour = hour + travel_time for each leg
+- Wraps around: if hour reaches 24+, use modulo 24
+- Reflects realistic changing traffic conditions
 
 ## Troubleshooting
 
-- **ModuleNotFoundError**: make sure you run commands from the project root.
-- **Slow graph generation**: use a pre-generated graph file such as `data/graphs/graph_100.txt`.
-- **Invalid node range**: check the displayed max node ID for the selected graph.
-- **Unicode encoding errors**: run the evaluation output through a UTF-8 capable terminal or redirect it to a file.
+| Issue | Solution |
+|---|---|
+| **ModuleNotFoundError** | Make sure you run commands from the project root directory. |
+| **Slow graph generation** | Use a pre-generated graph file: `python main.py --graph data/graphs/graph_100.txt` (fastest) or `graph_961.txt` (fast). |
+| **Invalid node range errors** | Check the displayed max node ID for the selected graph (should be one less than node count). |
+| **Unicode encoding errors** | Ensure terminal supports UTF-8 or redirect output: `python evaluation/evaluation_runner.py > output.txt`. |
+| **Graph takes long to generate** | First run generates a 4,900-node graph (~1–2 seconds). Subsequent runs are faster. Use pre-generated graph files for quicker startup. |
 
 ## Demo Video
 
-Insert your OneDrive or YouTube link here.
-
-## Support
-
-For questions, check the `docs/` folder or run the tests above to verify the installation.
+Link: https://rmiteduau-my.sharepoint.com/:v:/g/personal/s4106116_rmit_edu_vn/IQB7iy8kSChMQacjCYJNH4MDAcgyZIbVBmFHTfUpW0PIC8Y?e=PanVwd
