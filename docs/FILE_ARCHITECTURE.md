@@ -264,14 +264,16 @@ if not is_valid:
 **Purpose:** Coordinate query validation, pathfinding, and result collection.
 
 **Key Methods:**
-- `process_query(query)` 
+- `process_query(query, include_original=False)`
   - Validates query against graph
   - Calls PathFinder for both paths
+  - Optionally computes unconstrained baseline paths when `include_original=True`
   - Returns result dictionary with keys:
     - `'valid'` (bool)
     - `'error'` (str, empty if valid)
     - `'distance_path'` (Path or None)
     - `'time_path'` (Path or None)
+    - `'original_distance_path'` / `'original_time_path'` when comparison data is requested
 
 - `process_batch_queries(queries)`
   - Process multiple queries at once
@@ -534,7 +536,8 @@ evaluation_runner.py
 3. Display menu
 4. User enters query parameters
 5. Create Query object
-6. QueryProcessor.process_query()
+6. QueryProcessor.process_query(query, include_original=False)
+  - Note: set `include_original=True` to compute unconstrained baseline paths for comparison (disabled by default for performance).
 7. Display formatted results
 8. Loop to step 3
 ```

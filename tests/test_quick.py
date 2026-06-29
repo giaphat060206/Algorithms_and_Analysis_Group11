@@ -22,7 +22,9 @@ def test_scenario(scenario_name='small_basic'):
         print(f"Average Query Time: {results['average_time']:.2f} ms")
     if 'memory_usage' in results:
         print(f"Estimated Memory: {results['memory_usage']:.2f} MB")
-    return results
+    # Pytest tests should assert behavior and return None implicitly.
+    assert isinstance(results, dict)
+    assert 'status' in results
 
 def test_all_scenarios():
     print("Testing all scenarios")

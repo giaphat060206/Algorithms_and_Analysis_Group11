@@ -24,10 +24,6 @@ class Query:
             hour: Hour of day (0-23) for travel time calculations (default: 0)
             avoid_nodes: Set of node IDs to avoid (optional)
             avoid_edges: Set of edge tuples (from, to) to avoid (optional)
-        
-        TODO: Store all parameters as instance attributes.
-              Clamp hour to 0-23 range.
-              Initialize avoid_nodes and avoid_edges to empty sets if None.
         """
         # cast all parameters to the correct type
         self.source = int(source)
@@ -70,30 +66,30 @@ class Query:
 
         # 1. Existence Checks
         if self.source not in all_nodes:
-            return False, f"Error: Source node {self.source} does not exist in the graph"
+            return False, f"Source node {self.source} does not exist in the graph"
         
         if self.destination not in all_nodes:
-            return False, f"Error: Destination node {self.destination} does not exist in the graph"
+            return False, f"Destination node {self.destination} does not exist in the graph"
             
         # 2. Logic Checks
         if self.source == self.destination:
-            return False, "Error: Source and destination nodes cannot be the same"
+            return False, "Source and destination nodes cannot be the same"
 
         # 3. Constraint Conflicts (Edge Cases)
         if self.source in self.avoid_nodes:
-            return False, f"Error: Conflict - Source node {self.source} is in avoid_nodes list"
+            return False, f"Conflict - Source node {self.source} is in avoid_nodes list"
             
         if self.destination in self.avoid_nodes:
-            return False, f"Error: Conflict - Destination node {self.destination} is in avoid_nodes list"
+            return False, f"Conflict - Destination node {self.destination} is in avoid_nodes list"
 
         # 4. Avoidance Validity Checks
         for node in self.avoid_nodes:
             if node not in all_nodes:
-                return False, f"Error: Avoid node {node} does not exist in the graph"
+                return False, f"Avoid node {node} does not exist in the graph"
 
         for u, v in self.avoid_edges:
             if u not in all_nodes or v not in all_nodes:
-                return False, f"Error: Avoid edge ({u}, {v}) has endpoints that do not exist in the graph"
+                return False, f"Avoid edge ({u}, {v}) has endpoints that do not exist in the graph"
 
         return True, ""
     

@@ -9,7 +9,7 @@ MAX_DISTANCE = 1000               # Maximum edge distance
 MIN_DISTANCE = 1                  # Minimum edge distance
 
 # Grid-based graph generation parameters
-GRID_EDGE_REMOVAL_PROB = 0.4      # Probability to remove orthogonal edge (40% default)
+GRID_EDGE_REMOVAL_PROB = 0.25      # Probability to remove orthogonal edge (25% default)
 GRID_HIGHWAY_PROB = 0.15          # Probability to mark edge as highway (15% default)
 HIGHWAY_DISTANCE_FACTOR = 0.7     # Highway distances are 30% shorter (0.7x base distance)
 HIGHWAY_TIME_FACTOR = 0.8         # Highway travel times are 20% shorter (0.8x base time)
@@ -28,7 +28,6 @@ LARGE_GRAPH_SIZE = 4900           # Large test graph (70×70)
 PATH_SEPARATOR = " -> "           # How to display path nodes
 PRECISION_DECIMAL = 2             # Decimal places for output
 
-# TODO: Add more constants as needed
 # - File paths
 DATA_DIR = "data/"
 OUTPUT_DIR = "output/"

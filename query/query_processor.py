@@ -22,7 +22,7 @@ class QueryProcessor:
         self.graph = graph
         self.pathfinder = PathFinder(graph)
     
-    def process_query(self, query):
+    def process_query(self, query, include_original=False):
         """
         Process a query and return both shortest distance and time paths.
         
@@ -72,10 +72,12 @@ class QueryProcessor:
         # 2. Check if there are any constraints
         has_constraints = len(query.avoid_nodes) > 0 or len(query.avoid_edges) > 0
 
-        # 3. First, get the original path (without constraints) if constraints exist
+        # 3. First, optionally get the original path (without constraints) if constraints exist
+        # and the caller requested it. Making this optional avoids unnecessary work for
+        # performance-sensitive callers.
         original_distance_path = None
         original_time_path = None
-        if has_constraints:
+        if has_constraints and include_original:
             original_distance_path, original_time_path = self.pathfinder.find_paths(
                 source=query.source,
                 destination=query.destination,
@@ -96,14 +98,16 @@ class QueryProcessor:
         # 5. Analyze which avoided items were in the original paths
         avoided_nodes_in_path = []
         avoided_edges_in_path = []
-        avoided_nodes_not_in_path = list(query.avoid_nodes)
-        avoided_edges_not_in_path = list(query.avoid_edges)
+        avoided_nodes_not_in_path = []
+        avoided_edges_not_in_path = []
         distance_avoided_nodes_in_path = []
         distance_avoided_edges_in_path = []
         time_avoided_nodes_in_path = []
         time_avoided_edges_in_path = []
 
-        if has_constraints and (original_distance_path or original_time_path):
+        if include_original and has_constraints and (original_distance_path or original_time_path):
+            avoided_nodes_not_in_path = list(query.avoid_nodes)
+            avoided_edges_not_in_path = list(query.avoid_edges)
             # Build per-route references for accurate route-specific highlighting,
             # and a combined reference for user-facing note messages.
             distance_nodes = set(original_distance_path.nodes) if original_distance_path else set()
@@ -151,7 +155,7 @@ class QueryProcessor:
         if distance_path is None and time_path is None:
             return {
                 'valid': True,
-                'error': "No path found: The destination is unreachable with the given constraints.",
+                'error': "The destination is unreachable with the given constraints.",
                 'distance_path': None,
                 'time_path': None,
                 'original_distance_path': original_distance_path,
@@ -195,10 +199,6 @@ class QueryProcessor:
         
         Returns:
             List of result dictionaries (same format as process_query)
-        
-        TODO: Iterate through queries list.
-              For each query, call process_query() and collect results.
-              Return list of all result dictionaries.
         """
 
         return [self.process_query(query) for query in queries]

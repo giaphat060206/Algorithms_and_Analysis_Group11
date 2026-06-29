@@ -13,6 +13,13 @@ import statistics
 RESULTS_DIR = "evaluation/results/"
 OUTPUT_FILE = "evaluation/analysis_summary.txt"
 
+# Auto-clear analysis summary before analysis
+if os.path.exists(OUTPUT_FILE):
+    try:
+        os.remove(OUTPUT_FILE)
+    except Exception as e:
+        print(f"Warning: Could not delete {OUTPUT_FILE}: {e}")
+
 def parse_csv_stats(csv_path):
     stats = {}
     with open(csv_path) as f:
@@ -28,7 +35,7 @@ def extract_metadata(filename):
     base = os.path.splitext(os.path.basename(filename))[0]
     meta = {"name": base}
     # Detect graph size
-    for size in [100, 1000, 5000, 10000]:
+    for size in [10000, 5000, 1000, 100]:
         if str(size) in base:
             meta["graph_size"] = size
             break

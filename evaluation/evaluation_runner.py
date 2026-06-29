@@ -11,6 +11,18 @@ import importlib.util
 import json
 import traceback
 
+# Auto-clear results folder before evaluation
+def clear_results_folder():
+    results_dir = os.path.join(os.path.dirname(__file__), 'results')
+    if os.path.exists(results_dir):
+        for filename in os.listdir(results_dir):
+            file_path = os.path.join(results_dir, filename)
+            try:
+                if os.path.isfile(file_path):
+                    os.remove(file_path)
+            except Exception as e:
+                print(f"Warning: Could not delete {file_path}: {e}")
+
 # Add parent directory to path so we can import project modules
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
@@ -49,8 +61,10 @@ class EvaluationRunner:
     - Supports different evaluation modes (basic, comprehensive, scalability)
     """
 
+
     def __init__(self):
         """Initialize evaluation runner"""
+        clear_results_folder()  # Auto-clear results before each run
         self.test_cases = TestCases()
         # Create a simple TestScenarios wrapper using TestCases methods
         self.test_scenarios = SimpleTestScenarios(self.test_cases)
@@ -888,7 +902,7 @@ def run_comprehensive_benchmarks():
         save_evaluation_results(results, report)
 
         print("\nEvaluation completed successfully!")
-        print("Results saved to evaluation_results.json and evaluation_report.txt")
+        print(f"Results saved to: {os.path.join(os.path.dirname(__file__), 'results')}")
 
     except Exception as e:
         print(f"Error during evaluation: {e}")
@@ -905,26 +919,40 @@ def save_evaluation_results(results: Dict[str, Any], report: str):
         report: Formatted report string
     """
     import json
+    from datetime import datetime
+
+    # Create results directory under evaluation/
+    results_dir = os.path.join(os.path.dirname(__file__), 'results')
+    os.makedirs(results_dir, exist_ok=True)
+
+    # Prepare timestamped filenames
+    ts = datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')
+    json_path = os.path.join(results_dir, f'evaluation_results_{ts}.json')
+    report_path = os.path.join(results_dir, f'evaluation_report_{ts}.txt')
+
+    # Convert sets to lists for JSON serialization
+    def convert_sets(obj):
+        if isinstance(obj, set):
+            return list(obj)
+        elif isinstance(obj, dict):
+            return {k: convert_sets(v) for k, v in obj.items()}
+        elif isinstance(obj, list):
+            return [convert_sets(item) for item in obj]
+        else:
+            return obj
+
+    json_results = convert_sets(results)
 
     # Save detailed results as JSON
-    with open('evaluation_results.json', 'w', encoding='utf-8') as f:
-        # Convert sets to lists for JSON serialization
-        def convert_sets(obj):
-            if isinstance(obj, set):
-                return list(obj)
-            elif isinstance(obj, dict):
-                return {k: convert_sets(v) for k, v in obj.items()}
-            elif isinstance(obj, list):
-                return [convert_sets(item) for item in obj]
-            else:
-                return obj
-
-        json_results = convert_sets(results)
+    with open(json_path, 'w', encoding='utf-8') as f:
         json.dump(json_results, f, indent=2)
 
     # Save report as text
-    with open('evaluation_report.txt', 'w', encoding='utf-8') as f:
+    with open(report_path, 'w', encoding='utf-8') as f:
         f.write(report)
+
+    print(f"Saved evaluation JSON: {json_path}")
+    print(f"Saved evaluation report: {report_path}")
 
 
 def run_scalability_tests():

@@ -23,10 +23,12 @@ class DataLoader:
 
         try:
             neighbor = int(edge['neighbor'])
-            distance = edge['distance']
+            distance = float(edge['distance'])
             hourly_times = edge['hourly_times']
         except KeyError as e:
             raise ValueError(f"Missing edge field: {str(e)}")
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"Invalid edge field type: {str(e)}")
 
         if not isinstance(hourly_times, list):
             raise ValueError("hourly_times must be a list")
@@ -34,6 +36,10 @@ class DataLoader:
             raise ValueError(f"hourly_times must have exactly {HOURS_PER_DAY} values")
         if distance <= 0:
             raise ValueError("distance must be positive")
+        try:
+            hourly_times = [float(t) for t in hourly_times]
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"Invalid hourly time value: {str(e)}")
         if any(t <= 0 for t in hourly_times):
             raise ValueError("all hourly times must be positive")
 

@@ -6,6 +6,23 @@ PROJECT: Algorithms & Analysis 2026A - Undergraduate Project
 IMPLEMENTATION: Python Pathfinding System with Distance & Time Optimization
 
 ================================================================================
+0. QUICK START GUIDE (GETTING STARTED FAST)
+================================================================================
+
+Step 1: Open your terminal and navigate to this folder.
+Step 2: Run the program immediately with:
+       $ python main.py
+
+Step 3: Follow the on-screen prompts:
+       - Source: Where you start (e.g., 0)
+       - Destination: Where you want to go (e.g., 100)
+       - Hour: The time of day (affects traffic/speed)
+       - Avoidance: Block specific roads or locations
+
+Step 4: View the results! The system shows both the shortest route (distance) 
+       and the fastest route (time) side-by-side.
+
+================================================================================
 1. SETUP INSTRUCTIONS
 ================================================================================
 
@@ -31,90 +48,112 @@ INTERACTIVE MODE (default):
 $ python main.py
 
 This launches interactive mode where you can input queries one at a time.
+The system will guide you through each input with examples.
 
 BATCH MODE:
 $ python main.py --batch
 
-Processes multiple queries from data/queries.txt in sequence.
+Processes multiple queries from data/queries.txt in sequence. 
+This is the fastest way to test many scenarios at once.
 
 LOAD CUSTOM GRAPH:
 $ python main.py --graph <path_to_graph_file>
 
-Loads a pre-generated graph from a file instead of generating new one.
+Loads a pre-generated graph from a file instead of generating a new one.
+If no graph is specified, the system automatically generates a 4,900-node 
+grid to ensure you have a road network to test on.
 
 AVAILABLE GRAPH FILES:
 - data/graphs/graph_100.txt     # 100 nodes (fast)
-- data/graphs/graph_1000.txt    # 1,000 nodes (medium)
-- data/graphs/graph_5000.txt    # 5,000 nodes (large)
-- data/graphs/graph_10000.txt   # 10,000 nodes (very large)
+- data/graphs/graph_961.txt    # 961 nodes (medium; 31×31 grid)
+- data/graphs/graph_4900.txt    # 4,900 nodes (large; 70×70 grid)
+- data/graphs/graph_10000.txt   # 10,000 nodes (very large; 100×100 grid)
+
+CUSTOM GRAPH SIZE OPTIONS:
+If you want a graph with a different size, there are two ways to do it:
+
+1. Change the default graph size used by interactive mode
+   - Edit `utils/constants.py`
+   - Update `DEFAULT_NUM_NODES`
+   - Use a perfect square value such as 100, 961, 4900, 10000, or any other square number
+   - Example:
+     `DEFAULT_NUM_NODES = 10000`
+
+2. Add a new benchmark graph size
+   - Edit `data/generate_benchmarks.py`
+   - Add your new size to `BENCHMARK_SIZES`
+   - Make sure the new value is a perfect square
+   - Example:
+     `(40000, "Extra Large (stress testing)")`
+
+Important note:
+- The graph generator only accepts perfect square node counts because it builds a square grid
+- If you want the graph to be in a more readable format with indent, go to generate_benchmarks.py, at line 106, change the indent to 2: 
+```
+DataLoader.save_graph(graph, filepath, indent=None) # change from "None" to 2
+```
+
 
 EXAMPLES:
 $ python main.py                              # Interactive with generated 4900-node graph
 $ python main.py --batch                      # Batch mode with generated graph
 $ python main.py --graph data/graphs/graph_100.txt    # Interactive with 100-node graph
-$ python main.py --graph data/graphs/graph_5000.txt   # Interactive with 5000-node graph
+$ python main.py --graph data/graphs/graph_4900.txt   # Interactive with 4900-node graph
 
 ================================================================================
-3. INPUT FORMAT
+3. INPUT FORMAT & PARAMETERS
 ================================================================================
 
-INTERACTIVE MODE - Prompted Fields:
+What do these inputs mean?
 
-The program will prompt you one field at a time:
+• SOURCE & DESTINATION: 
+  The starting and ending node IDs. IDs range from 0 to [Node Count - 1].
 
-Field 1: Source node ID (required)
-- Enter an integer from 0 to {max_node_id}
-- Example: 1
+• HOUR OF DAY (0-23): 
+  The time your journey begins. The system simulates rush hours (e.g., 7 AM, 5 PM) 
+  where travel times on certain roads are significantly higher.
 
-Field 2: Destination node ID (required)
-- Enter an integer from 0 to {max_node_id}
-- Example: 10
+• NODES TO AVOID: 
+  IDs of locations you want to skip entirely. The algorithm will find a 
+  detour that does not pass through these points.
 
-Field 3: Hour (optional, default=0)
-- Enter an integer from 0 to 23
-- Represents hour of day (0=midnight, 12=noon, 18=evening)
-- Example: 8 (for 8:00 AM)
+• EDGES TO AVOID: 
+  Specific road segments you want to block. Format: (node1,node2).
 
-Field 4: Nodes to avoid (optional)
-- Comma-separated list of node IDs
-- Example: 2,5,15
-- Leave blank if none to avoid
+--------------------------------------------------------------------------------
+INTERACTIVE MODE - Prompts:
 
-Field 5: Edges to avoid (optional)
-- Format: (from_node,to_node) with multiple pairs separated by commas
-- Example: (5,10),(20,25),(100,200)
-- Meaning: Blocks edge 5→10, edge 20→25, and edge 100→200
-- Unlimited number of edges can be blocked
-- Leave blank if none to avoid
+The program guides you with examples:
+Source node ID (0-4899) [Example: 10]: 1
+Destination node ID (0-4899) [Example: 50]: 100
+Hour (0-23) [Example: 8, Default: 0]: 8
+Nodes to avoid (comma-separated IDs) [Example: 2,5,15] or leave blank: 50,60
+Edges to avoid [Example: (5,10),(20,25)] or leave blank: (50,51)
 
-SPECIAL COMMANDS:
-- Type 'quit' or 'exit' at any prompt to exit the program
-
-EXAMPLE INTERACTIVE SESSION:
----
-Source node ID (0-4899): 1
-Destination node ID (0-4899): 100
-Hour (0-23, default=0): 8
-Nodes to avoid (comma-separated integers 0-4899, or leave blank): 50,60
-Edges to avoid (unlimited, e.g., (5,10) or (5,10),(20,25),(100,200), or leave blank): (50,51)
----
-
+--------------------------------------------------------------------------------
 BATCH MODE (data/queries.txt):
 
-File format: JSON-like query objects
-Structure: Each query on a line or as JSON object with keys:
-- source: node ID (integer)
-- destination: node ID (integer)
-- hour: hour of day 0-23 (optional, default=0)
-- avoid_nodes: comma-separated list or array
-- avoid_edges: list of [from,to] pairs
+To run many queries at once, edit data/queries.txt. The file uses a pipe-delimited
+format and may include comment or section header lines.
+
+FORMAT:
+source destination [hour] | avoid_nodes | avoid_edges
 
 EXAMPLE queries.txt:
----
-{"source": 1, "destination": 10, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
-{"source": 1, "destination": 4, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
-{"source": 2, "destination": 5, "hour": 0, "avoid_nodes": [], "avoid_edges": []}
----
+# Format:
+# source destination | avoid_nodes | avoid_edges
+
+1. Basic query (no constraints)
+1 2 | |
+
+2. Avoid one node
+1 4 | 3 |
+
+3. Avoid one edge
+1 6 | | (2,3)
+
+4. Avoid both nodes and edges
+2 5 | 3,4 | (2,3),(4,5)
 
 ================================================================================
 4. OUTPUT DESCRIPTION
@@ -201,7 +240,7 @@ Query 2:
 GRAPH GENERATION:
 - Generates 4900-node grid graph (70×70 perfect square)
 - Simulates realistic road network with:
-  * 40% edge removal probability (creates sparse areas)
+  * 25% edge removal probability (creates sparse areas)
   * 15% highway probability (faster roads)
 - Each edge has distance and 24 hourly travel times
 - Hourly times vary to simulate rush hour effects
@@ -211,6 +250,12 @@ PATHFINDING ALGORITHMS:
 - Distance-optimized version (minimizes total distance)
 - Time-optimized version (minimizes realistic travel time)
 - Both use accumulated hour model for realism
+- `QueryProcessor.process_query(query, include_original=False)` skips baseline path
+  computation unless comparison output is needed. Set `include_original=True` to
+  populate `original_distance_path` and `original_time_path`.
+Note: `QueryProcessor.process_query(query, include_original=False)` does not compute
+unconstrained baseline paths by default to avoid extra work; set `include_original=True`
+when you want `original_distance_path` and `original_time_path` returned for comparison.
 
 CONSTRAINTS:
 - Avoid specific nodes (blocks all paths through that node)
@@ -233,13 +278,19 @@ PERFORMANCE:
 ================================================================================
 
 UNIT TESTS:
-- Run: python -m pytest tests/
-- Or: python tests/test_algorithms.py
-- 22 comprehensive tests covering:
+- Install pytest package with 
+$ pip install pytest
+- Run: 
+$ python -m pytest tests/
+ - 57 comprehensive tests covering:
   * Basic pathfinding
   * Constraint handling
   * Edge cases
   * Hour variations
+- Or if you want to test individual file (for example, test_algorithms.py):
+$ python -m pytest tests/<test_file.py>
+- For example, with test_algorithms.py:
+$ python -m pytest tests/test_algorithms.py
 
 PERFORMANCE EVALUATION:
 - Run: python evaluation/evaluation_runner.py
@@ -286,21 +337,35 @@ core/
   └── path.py - Path representation
 data/
   ├── graph_generator.py - Graph generation
+  ├── generate_benchmarks.py - Script for graph generation
   ├── data_loader.py - Graph I/O
   └── queries.txt - Sample batch queries
 query/
+  ├── __init__.py - Package marker
   ├── query.py - Query representation
-  └── query_processor.py - Query processing
+  ├── query_processor.py - Query processing
+  └── test_cases.py - Scenario definitions for examples and evaluation
 utils/
   ├── constants.py - Configuration
   ├── helpers.py - MinHeap implementation
   └── io_handler.py - I/O & formatting
 evaluation/
+  ├── __init__.py - Package marker
+  ├── analyze_results.py - Result analysis
   ├── evaluation_runner.py - Benchmarking
-  └── performance_tester.py - Performance measurement
+  ├── export_results_to_csv.py - CSV export helper
+  ├── performance_tester.py - Performance measurement
+  └── test_cases.py - Scenario definitions for evaluation scripts
 tests/
+  ├── __init__.py - Package marker
   ├── test_algorithms.py - Unit tests (22 tests)
-  └── test_queries.py - Query tests
+  ├── test_edge_cases.py - Integration and edge case tests
+  ├── test_evaluation.py - Evaluation runner script
+  ├── test_examples.py - Example usage script
+  ├── test_graph.py - Graph data structure tests
+  ├── test_quick.py - Quick evaluation script
+  ├── test_queries.py - Query tests
+  └── test_time_dependent.py - Time-dependent pathfinding test
 main.py - Entry point
 README.txt - This file
 
@@ -309,14 +374,6 @@ README.txt - This file
 ================================================================================
 
 Link: [INSERT ONEDRIVE/YOUTUBE LINK HERE]
-
-The demo video shows:
-1. Environment setup and program launch
-2. Running queries in interactive mode
-3. Example queries with different hours and constraints
-4. Batch mode execution
-5. Performance evaluation results
-6. All group members appear in the video
 
 ================================================================================
 10. TROUBLESHOOTING
@@ -331,8 +388,9 @@ SOLUTION:
 - Subsequent runs use cached graph
 - Use pre-generated graph files for faster startup:
   * python main.py --graph data/graphs/graph_100.txt (fastest)
-  * python main.py --graph data/graphs/graph_1000.txt (fast)
-  * python main.py --graph data/graphs/graph_5000.txt (medium)
+  * python main.py --graph data/graphs/graph_961.txt (fast)
+  * python main.py --graph data/graphs/graph_4900.txt (medium)
+  * python main.py --graph data/graphs/graph_10000.txt (longest)
 
 ISSUE: Invalid node range errors
 SOLUTION: Check the displayed max_node_id (should be one less than node count)
